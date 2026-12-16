@@ -53,3 +53,58 @@ Under active development.
 ## 🎓 Purpose
 
 Final-year Computer Science Diploma Internship Project.
+
+## Development Log
+
+### Day 1 - Initial Project Setup
+- Configured Python 3.11 virtual environment.
+- Configured VS Code and Git.
+- Successfully executed the initial Python program.
+- Created a public GitHub repository.
+- Added the MIT License.
+
+### Day 2 - Project Foundation
+- Created a modular project folder structure.
+- Installed essential Python libraries.
+- Successfully verified library imports.
+- Generated requirements.txt.
+- Initialized Python packages.
+- Designed the proposed system architecture.
+
+## Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
+   cd AutoInspect-AI
+   ```
+
+2. Create a virtual environment:
+
+   ```bash
+   py -3.11 -m venv .venv
+   ```
+
+3. Activate the virtual environment on Windows:
+
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+4. Install dependencies:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+5. Run the application setup test:
+
+   ```bash
+   python main.py
+   ```
+
+## Current Status
+
+Project foundation completed. AI model development,
+damage detection and dashboard implementation are upcoming.

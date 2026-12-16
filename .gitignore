@@ -23,3 +23,11 @@ reports/
 
 # Training outputs
 runs/
+
+# Training datasets
+data/datasets/*
+!data/datasets/.gitkeep
+
+# Local databases
+*.db
+*.sqlite3
