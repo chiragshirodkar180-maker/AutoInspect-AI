@@ -1,0 +1,25 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+
+# VS Code settings
+.vscode/
+
+# AI models
+*.pt
+*.onnx
+
+# Generated files
+data/uploads/
+data/processed/
+reports/
+
+# Training outputs
+runs/

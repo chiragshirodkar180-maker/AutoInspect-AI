@@ -1,0 +1,8 @@
+print("================================")
+print("         AUTOINSPECT AI")
+print("================================")
+print("Project Setup Successful!")
+print("Vehicle Damage Detection System")
+print("Python Environment: Ready")
+print("Application Status: Running")
+print("================================")
