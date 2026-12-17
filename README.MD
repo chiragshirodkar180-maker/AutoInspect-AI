@@ -108,3 +108,52 @@ Final-year Computer Science Diploma Internship Project.
 
 Project foundation completed. AI model development,
 damage detection and dashboard implementation are upcoming.
+
+
+## Day 3 - Computer Vision and Image Preprocessing
+
+### Completed Tasks
+
+- Verified OpenCV installation.
+- Loaded and displayed a damaged vehicle image.
+- Extracted image dimensions and color channels.
+- Implemented image resizing.
+- Implemented grayscale conversion.
+- Automated processed image saving.
+- Developed a reusable ImageProcessor class.
+- Added image validation and error handling.
+
+### Practical Results
+
+| Parameter | Original | Resized | Grayscale |
+|-----------|----------|---------|-----------|
+| Width | 800 | 640 | 640 |
+| Height | 600 | 480 | 480 |
+| Channels | 3 | 3 | 1 |
+
+### Run Image Preprocessing
+
+Place a JPEG vehicle image at:
+data/uploads/sample_car.jpg
+
+Run the following command:
+
+```bash
+python app/services/image_processor.py
+```
+
+### Technologies Used
+
+- Python
+- OpenCV
+- Pathlib
+- Object-Oriented Programming
+
+### Current Status
+
+Image preprocessing functionality implemented.
+AI damage detection is not yet implemented.
+
+### Next Milestone
+
+Advanced image processing and enhancement.
