@@ -157,3 +157,71 @@ AI damage detection is not yet implemented.
 ### Next Milestone
 
 Advanced image processing and enhancement.
+
+
+## Day 4 - Advanced Image Processing and Enhancement
+
+### Completed Tasks
+
+- Implemented Gaussian Blur for noise reduction.
+- Implemented Canny Edge Detection.
+- Applied CLAHE for local contrast enhancement.
+- Implemented brightness and contrast adjustment.
+- Automated saving of six processed images.
+- Developed a reusable ImageEnhancer class.
+- Implemented image validation and error handling.
+- Verified both ImageProcessor and ImageEnhancer modules.
+- Tested image enhancement without GUI windows.
+
+### Image Processing Parameters
+
+| Technique | Parameters |
+|-----------|------------|
+| Image resizing | 640 x 480 |
+| Gaussian Blur | 5 x 5 kernel |
+| Canny Edge Detection | 50, 150 |
+| CLAHE | Clip limit 2.0, grid 8 x 8 |
+| Brightness and contrast | Alpha 1.2, Beta 20 |
+
+### Generated Outputs
+
+- resized_car.png
+- blurred_car.png
+- grayscale_car.png
+- edges_car.png
+- clahe_car.png
+- brightness_contrast_car.png
+
+Output directory: data/processed/enhanced/
+
+### Run Image Enhancement
+
+Place a JPEG image at data/uploads/sample_car.jpg.
+
+Run:
+
+    python app/services/image_enhancer.py
+
+### Technologies Used
+
+- Python
+- OpenCV
+- Pathlib
+- Object-Oriented Programming
+- Digital Image Processing
+
+### Current Status
+
+Basic and advanced image processing modules
+implemented and tested successfully.
+
+### Limitations
+
+- Processing parameters are experimental.
+- Fixed output filenames overwrite previous results.
+- Fixed resizing may distort other aspect ratios.
+- AI-based damage detection is not yet implemented.
+
+### Next Milestone
+
+Image validation and preprocessing pipeline improvements.
