@@ -225,3 +225,61 @@ implemented and tested successfully.
 ### Next Milestone
 
 Image validation and preprocessing pipeline improvements.
+
+
+## Day 5 - Image Validation and Preprocessing Pipeline
+
+### Completed Tasks
+
+- Implemented a reusable ImageValidator class.
+- Added file existence and extension validation.
+- Implemented unreadable image detection using OpenCV.
+- Added empty file and file size validation.
+- Implemented minimum and maximum dimension checks.
+- Integrated ImageValidator, ImageProcessor and ImageEnhancer.
+- Developed an automated image preprocessing pipeline.
+- Generated unique output directories using UUID.
+- Successfully generated eight processed images per valid run.
+
+### Image Validation Requirements
+
+| Property | Requirement |
+|----------|-------------|
+| Formats | JPG, JPEG, PNG, WEBP |
+| Maximum file size | 10 MiB |
+| Minimum dimensions | 224 x 224 |
+| Maximum dimensions | 4096 x 4096 |
+
+### Pipeline Workflow
+
+Input Image
+    -> Image Validation
+    -> Basic Preprocessing
+    -> Advanced Enhancement
+    -> Save Processed Images
+
+### New Modules
+
+- app/services/image_validator.py
+- app/services/image_pipeline.py
+
+### Run the Pipeline
+
+    python -m app.services.image_pipeline
+
+### Output
+
+- Two basic processed images.
+- Six enhanced images.
+- Unique output directory for each run.
+
+### Current Limitations
+
+- AI-based vehicle damage detection is not yet implemented.
+- Validation checks technical image suitability.
+- Image dimensions are checked after decoding.
+- Preprocessing parameters require further evaluation.
+
+### Next Milestone
+
+Day 6 - Vehicle Damage Dataset Research and Collection.
