@@ -4,7 +4,7 @@
 ### Intelligent Vehicle Damage Detection, Classification and Automated Service Recommendation System
 
 AutoInspect AI is an artificial intelligence and computer
-vision project designed to identify vehicle damage from
+vision project designed to detect vehicle damage from
 images, classify damage types, estimate damage severity,
 and generate automated service recommendations.
 
@@ -19,7 +19,7 @@ and generate automated service recommendations.
 
 ## Project Status
 
-Under Development - Day 7 of 90 Completed
+Under Development - Day 8 of 90 Completed
 
 ## Technology Stack
 
@@ -59,6 +59,7 @@ Under Development - Day 7 of 90 Completed
         data/
             uploads/
             processed/
+                visualizations/
             datasets/
                 raw/
                 yolo/
@@ -90,6 +91,10 @@ Under Development - Day 7 of 90 Completed
 - COCO to YOLO dataset conversion.
 - YOLO label verification.
 - YOLO dataset configuration generation.
+- Bounding box coordinate conversion.
+- Colour-coded damage annotation visualization.
+- Batch dataset visualization.
+- Automated annotation summary report.
 
 ## Dataset Information
 
@@ -161,7 +166,7 @@ Source: https://cardd-ustc.github.io/
 - Extracted COCO annotation files.
 - Analyzed 4000 images and 8740 annotations.
 - Identified six damage categories.
-- Analyzed the training, validation and testing splits.
+- Analyzed training, validation and testing splits.
 - Created reusable dataset analysis documentation.
 
 ### Day 7 - YOLO Dataset Preparation
@@ -175,6 +180,29 @@ Source: https://cardd-ustc.github.io/
 - Generated data.yaml configuration.
 - Prepared the dataset for future model training.
 
+### Day 8 - Bounding Box Visualization
+
+- Implemented normalized coordinate denormalization.
+- Converted YOLO bounding boxes into pixel coordinates.
+- Visualized vehicle damage annotations using OpenCV.
+- Assigned unique colours to six damage categories.
+- Developed batch annotation visualization.
+- Generated 13 unique annotated sample images.
+- Created a combined annotation summary using Pillow.
+- Performed an initial visual review of annotations.
+
+## Day 8 - Visualization Results
+
+| Dataset Split | Sample Images |
+|---------------|---------------|
+| Training | 5 |
+| Validation | 3 |
+| Testing | 5 |
+| Total | 13 |
+
+The generated visualizations represent existing
+dataset annotations, not AI model predictions.
+
 ## Dataset Utility Scripts
 
 | Script | Purpose |
@@ -184,6 +212,9 @@ Source: https://cardd-ustc.github.io/
 | convert_coco_to_yolo.py | Convert COCO annotations to YOLO |
 | verify_yolo_dataset.py | Verify generated YOLO labels |
 | create_dataset_config.py | Generate data.yaml |
+| visualize_annotations.py | Draw damage bounding boxes |
+| visualize_dataset_samples.py | Generate annotated samples |
+| create_annotation_summary.py | Generate combined annotation report |
 
 ## Installation
 
@@ -204,7 +235,7 @@ Install dependencies:
 
     python -m pip install -r requirements.txt
 
-Run the initial project entry point:
+Run the project entry point:
 
     python main.py
 
@@ -217,7 +248,7 @@ Extract the dataset into:
 
     data/datasets/raw/CarDD_release/
 
-Run the preparation scripts in order:
+Run the following preparation scripts:
 
     python scripts/analyze_dataset.py
     python scripts/validate_dataset.py
@@ -228,11 +259,34 @@ Run the preparation scripts in order:
 The converted dataset and its configuration will be
 stored in data/datasets/yolo/.
 
+## Annotation Visualization
+
+Run the individual annotation visualization:
+
+    python scripts/visualize_annotations.py
+
+Generate multiple annotated dataset samples:
+
+    python scripts/visualize_dataset_samples.py
+
+Create the combined annotation summary:
+
+    python scripts/create_annotation_summary.py
+
+Generated visualization directory:
+
+    data/processed/visualizations/
+
+Generated summary report:
+
+    annotation_summary.png
+
 ## Upcoming Features
 
-- Vehicle damage bounding box visualization.
-- YOLO model installation and training.
-- Damage detection and classification.
+- YOLO training environment setup.
+- YOLO model selection and training.
+- Automated vehicle damage detection.
+- Vehicle damage classification.
 - Damage severity estimation.
 - Model performance evaluation.
 - Backend API development.
@@ -244,14 +298,17 @@ stored in data/datasets/yolo/.
 ## Current Limitations
 
 - AI model training has not started.
+- Visualized annotations are original dataset labels.
 - Damage severity prediction is not implemented.
 - Image preprocessing is currently experimental.
 - Dataset classes have unequal distributions.
+- Full annotation quality inspection remains pending.
 
 ## Dataset Privacy
 
-Dataset images, generated labels, local outputs and
-virtual environment files are excluded from Git tracking.
+Dataset images, generated labels, local visualizations,
+local outputs and virtual environment files are excluded
+from Git tracking.
 
 Third-party dataset usage must comply with the original
 dataset licensing requirements.
