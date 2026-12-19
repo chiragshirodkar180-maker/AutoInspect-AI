@@ -1,367 +1,265 @@
-# 🚘 AutoInspect AI
 
-## Intelligent Vehicle Damage Detection System
+# AutoInspect AI
 
-AutoInspect AI is an AI-powered vehicle inspection system
-designed to detect, classify, and assess vehicle exterior
-damage and provide automated service recommendations.
+### Intelligent Vehicle Damage Detection, Classification and Automated Service Recommendation System
 
-## 🎯 Project Objectives
+AutoInspect AI is an artificial intelligence and computer
+vision project designed to identify vehicle damage from
+images, classify damage types, estimate damage severity,
+and generate automated service recommendations.
 
-- Automatically detect vehicle damage from images.
-- Classify different types of vehicle damage.
-- Assess damage severity.
-- Generate automated service recommendations.
-- Generate detailed PDF inspection reports.
-- Develop an interactive web dashboard.
+## Project Objectives
 
-## 🛠️ Planned Technology Stack
+- Automate vehicle damage inspection.
+- Detect and classify vehicle damage.
+- Estimate damage severity.
+- Generate service and repair recommendations.
+- Generate digital vehicle inspection reports.
+- Reduce manual inspection effort.
 
+## Project Status
+
+Under Development - Day 7 of 90 Completed
+
+## Technology Stack
+
+### Programming Language
 - Python 3.11
-- YOLO
+
+### Image Processing and Artificial Intelligence
 - OpenCV
+- Pillow
+- YOLO (planned model training)
+- PyTorch (planned)
+
+### Backend and User Interface
 - FastAPI
+- Uvicorn
 - Streamlit
+
+### Database and Reporting
 - SQLite
+- SQLAlchemy
 - ReportLab
-- Git and GitHub
 
-## 📅 Development Timeline
+### Development Tools
+- Visual Studio Code
+- Git
+- GitHub
 
-90-Day Internship Project
+## Project Architecture
 
-## 📊 Development Progress
+    AutoInspectAI/
+        app/
+            api/
+            core/
+            models/
+            services/
+            utils/
+        data/
+            uploads/
+            processed/
+            datasets/
+                raw/
+                yolo/
+        docs/
+        notebooks/
+        reports/
+        scripts/
+        tests/
+        main.py
+        requirements.txt
+        .gitignore
+        LICENSE
+        README.MD
 
-- [x] Development environment setup
-- [x] Python virtual environment setup
-- [x] Initial Python program
-- [x] Git initialization
-- [ ] Dataset collection
-- [ ] Data preprocessing
-- [ ] AI model training
-- [ ] Damage detection
-- [ ] Severity classification
-- [ ] Backend development
-- [ ] Web dashboard
-- [ ] PDF report generation
-- [ ] Testing and documentation
+## Implemented Features
 
-## 📌 Project Status
+- Python development environment.
+- Modular project architecture.
+- Image loading and resizing.
+- Grayscale image conversion.
+- Gaussian noise reduction.
+- Canny edge detection.
+- CLAHE contrast enhancement.
+- Brightness and contrast adjustment.
+- Image validation and exception handling.
+- Automated image preprocessing pipeline.
+- CarDD dataset analysis.
+- COCO annotation validation.
+- COCO to YOLO dataset conversion.
+- YOLO label verification.
+- YOLO dataset configuration generation.
 
-Under active development.
+## Dataset Information
 
-## 🎓 Purpose
+Dataset: Car Damage Detection Dataset (CarDD)
 
-Final-year Computer Science Diploma Internship Project.
+Source: https://cardd-ustc.github.io/
 
-## Development Log
+| Dataset Split | Images | Annotations |
+|---------------|--------|-------------|
+| Training | 2816 | 6211 |
+| Validation | 810 | 1744 |
+| Testing | 374 | 785 |
+| Total | 4000 | 8740 |
 
-### Day 1 - Initial Project Setup
-- Configured Python 3.11 virtual environment.
-- Configured VS Code and Git.
-- Successfully executed the initial Python program.
-- Created a public GitHub repository.
-- Added the MIT License.
+## Damage Categories
 
-### Day 2 - Project Foundation
-- Created a modular project folder structure.
-- Installed essential Python libraries.
-- Successfully verified library imports.
-- Generated requirements.txt.
-- Initialized Python packages.
-- Designed the proposed system architecture.
+| YOLO Class ID | Damage Category | Annotations |
+|---------------|-----------------|-------------|
+| 0 | Dent | 2543 |
+| 1 | Scratch | 3595 |
+| 2 | Crack | 898 |
+| 3 | Glass shatter | 681 |
+| 4 | Lamp broken | 704 |
+| 5 | Tire flat | 319 |
+
+## Development Progress
+
+### Day 1 - Project Initialization
+
+- Installed and configured Python 3.11.
+- Created a Python virtual environment.
+- Initialized the Git repository.
+- Published the project on GitHub.
+
+### Day 2 - Project Architecture
+
+- Created a modular folder structure.
+- Installed required Python libraries.
+- Created requirements.txt.
+- Verified library imports.
+
+### Day 3 - Image Preprocessing
+
+- Implemented image loading.
+- Extracted image dimensions and channels.
+- Implemented image resizing.
+- Implemented grayscale conversion.
+- Saved processed images.
+
+### Day 4 - Advanced Image Processing
+
+- Implemented Gaussian blur.
+- Implemented Canny edge detection.
+- Implemented CLAHE contrast enhancement.
+- Implemented brightness and contrast adjustment.
+- Created a reusable image enhancement module.
+
+### Day 5 - Automated Image Pipeline
+
+- Implemented image format validation.
+- Added file size and dimension validation.
+- Added exception handling.
+- Created an automated image preprocessing pipeline.
+- Tested valid and invalid image inputs.
+
+### Day 6 - Dataset Collection and Analysis
+
+- Collected the CarDD dataset.
+- Extracted COCO annotation files.
+- Analyzed 4000 images and 8740 annotations.
+- Identified six damage categories.
+- Analyzed the training, validation and testing splits.
+- Created reusable dataset analysis documentation.
+
+### Day 7 - YOLO Dataset Preparation
+
+- Validated original COCO images and annotations.
+- Completed validation with zero detected errors.
+- Converted COCO annotations into YOLO format.
+- Generated 4000 YOLO label files.
+- Converted 8740 bounding box annotations.
+- Verified YOLO labels with zero detected errors.
+- Generated data.yaml configuration.
+- Prepared the dataset for future model training.
+
+## Dataset Utility Scripts
+
+| Script | Purpose |
+|--------|---------|
+| analyze_dataset.py | Analyze dataset statistics |
+| validate_dataset.py | Validate COCO images and annotations |
+| convert_coco_to_yolo.py | Convert COCO annotations to YOLO |
+| verify_yolo_dataset.py | Verify generated YOLO labels |
+| create_dataset_config.py | Generate data.yaml |
 
 ## Installation
 
-1. Clone the repository:
+Clone the repository:
 
-   ```bash
-   git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
-   cd AutoInspect-AI
-   ```
+    git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
+    cd AutoInspect-AI
 
-2. Create a virtual environment:
+Create a virtual environment using Python 3.11:
 
-   ```bash
-   py -3.11 -m venv .venv
-   ```
+    py -3.11 -m venv .venv
 
-3. Activate the virtual environment on Windows:
+Activate the virtual environment on Windows:
 
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   ```
+    .\.venv\Scripts\Activate.ps1
 
-4. Install dependencies:
+Install dependencies:
 
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
+    python -m pip install -r requirements.txt
 
-5. Run the application setup test:
+Run the initial project entry point:
 
-   ```bash
-   python main.py
-   ```
+    python main.py
 
-## Current Status
+## Dataset Preparation
 
-Project foundation completed. AI model development,
-damage detection and dashboard implementation are upcoming.
+Download the CarDD dataset from its original source,
+subject to its licensing requirements.
 
+Extract the dataset into:
 
-## Day 3 - Computer Vision and Image Preprocessing
+    data/datasets/raw/CarDD_release/
 
-### Completed Tasks
+Run the preparation scripts in order:
 
-- Verified OpenCV installation.
-- Loaded and displayed a damaged vehicle image.
-- Extracted image dimensions and color channels.
-- Implemented image resizing.
-- Implemented grayscale conversion.
-- Automated processed image saving.
-- Developed a reusable ImageProcessor class.
-- Added image validation and error handling.
+    python scripts/analyze_dataset.py
+    python scripts/validate_dataset.py
+    python scripts/convert_coco_to_yolo.py
+    python scripts/verify_yolo_dataset.py
+    python scripts/create_dataset_config.py
 
-### Practical Results
+The converted dataset and its configuration will be
+stored in data/datasets/yolo/.
 
-| Parameter | Original | Resized | Grayscale |
-|-----------|----------|---------|-----------|
-| Width | 800 | 640 | 640 |
-| Height | 600 | 480 | 480 |
-| Channels | 3 | 3 | 1 |
+## Upcoming Features
 
-### Run Image Preprocessing
+- Vehicle damage bounding box visualization.
+- YOLO model installation and training.
+- Damage detection and classification.
+- Damage severity estimation.
+- Model performance evaluation.
+- Backend API development.
+- Interactive inspection dashboard.
+- Database integration.
+- Automated service recommendations.
+- PDF inspection report generation.
 
-Place a JPEG vehicle image at:
-data/uploads/sample_car.jpg
+## Current Limitations
 
-Run the following command:
-
-```bash
-python app/services/image_processor.py
-```
-
-### Technologies Used
-
-- Python
-- OpenCV
-- Pathlib
-- Object-Oriented Programming
-
-### Current Status
-
-Image preprocessing functionality implemented.
-AI damage detection is not yet implemented.
-
-### Next Milestone
-
-Advanced image processing and enhancement.
-
-
-## Day 4 - Advanced Image Processing and Enhancement
-
-### Completed Tasks
-
-- Implemented Gaussian Blur for noise reduction.
-- Implemented Canny Edge Detection.
-- Applied CLAHE for local contrast enhancement.
-- Implemented brightness and contrast adjustment.
-- Automated saving of six processed images.
-- Developed a reusable ImageEnhancer class.
-- Implemented image validation and error handling.
-- Verified both ImageProcessor and ImageEnhancer modules.
-- Tested image enhancement without GUI windows.
-
-### Image Processing Parameters
-
-| Technique | Parameters |
-|-----------|------------|
-| Image resizing | 640 x 480 |
-| Gaussian Blur | 5 x 5 kernel |
-| Canny Edge Detection | 50, 150 |
-| CLAHE | Clip limit 2.0, grid 8 x 8 |
-| Brightness and contrast | Alpha 1.2, Beta 20 |
-
-### Generated Outputs
-
-- resized_car.png
-- blurred_car.png
-- grayscale_car.png
-- edges_car.png
-- clahe_car.png
-- brightness_contrast_car.png
-
-Output directory: data/processed/enhanced/
-
-### Run Image Enhancement
-
-Place a JPEG image at data/uploads/sample_car.jpg.
-
-Run:
-
-    python app/services/image_enhancer.py
-
-### Technologies Used
-
-- Python
-- OpenCV
-- Pathlib
-- Object-Oriented Programming
-- Digital Image Processing
-
-### Current Status
-
-Basic and advanced image processing modules
-implemented and tested successfully.
-
-### Limitations
-
-- Processing parameters are experimental.
-- Fixed output filenames overwrite previous results.
-- Fixed resizing may distort other aspect ratios.
-- AI-based damage detection is not yet implemented.
-
-### Next Milestone
-
-Image validation and preprocessing pipeline improvements.
-
-
-## Day 5 - Image Validation and Preprocessing Pipeline
-
-### Completed Tasks
-
-- Implemented a reusable ImageValidator class.
-- Added file existence and extension validation.
-- Implemented unreadable image detection using OpenCV.
-- Added empty file and file size validation.
-- Implemented minimum and maximum dimension checks.
-- Integrated ImageValidator, ImageProcessor and ImageEnhancer.
-- Developed an automated image preprocessing pipeline.
-- Generated unique output directories using UUID.
-- Successfully generated eight processed images per valid run.
-
-### Image Validation Requirements
-
-| Property | Requirement |
-|----------|-------------|
-| Formats | JPG, JPEG, PNG, WEBP |
-| Maximum file size | 10 MiB |
-| Minimum dimensions | 224 x 224 |
-| Maximum dimensions | 4096 x 4096 |
-
-### Pipeline Workflow
-
-Input Image
-    -> Image Validation
-    -> Basic Preprocessing
-    -> Advanced Enhancement
-    -> Save Processed Images
-
-### New Modules
-
-- app/services/image_validator.py
-- app/services/image_pipeline.py
-
-### Run the Pipeline
-
-    python -m app.services.image_pipeline
-
-### Output
-
-- Two basic processed images.
-- Six enhanced images.
-- Unique output directory for each run.
-
-### Current Limitations
-
-- AI-based vehicle damage detection is not yet implemented.
-- Validation checks technical image suitability.
-- Image dimensions are checked after decoding.
-- Preprocessing parameters require further evaluation.
-
-### Next Milestone
-
-Day 6 - Vehicle Damage Dataset Research and Collection.
-
-
-
----
-
-## Day 6 - Dataset Collection and Analysis
-
-### Objectives
-
-- Research vehicle damage detection datasets.
-- Select a suitable dataset for AI model training.
-- Download and extract the CarDD dataset.
-- Analyze dataset images and COCO annotations.
-- Create a reusable dataset analysis script.
-
-### Completed Tasks
-
-- Selected the CarDD dataset.
-- Created raw and YOLO dataset directories.
-- Verified Git ignore configuration.
-- Downloaded and extracted the dataset.
-- Inspected COCO annotation files.
-- Implemented automated dataset analysis.
-- Verified referenced image availability.
-- Created detailed dataset documentation.
-
-### Dataset Statistics
-
-| Parameter | Value |
-|-----------|-------|
-| Total images | 4000 |
-| Total annotations | 8740 |
-| Damage categories | 6 |
-| Training images | 2816 |
-| Validation images | 810 |
-| Testing images | 374 |
-| Missing images | 0 |
-
-### Supported Dataset Categories
-
-1. Dent
-2. Scratch
-3. Crack
-4. Glass shatter
-5. Lamp broken
-6. Tire flat
-
-### New Files
-
-- scripts/analyze_dataset.py
-- docs/dataset.md
-
-### Run Dataset Analysis
-
-```bash
-python scripts/analyze_dataset.py
-```
-
-### Key Findings
-
-- All referenced image files are available.
-- Scratch is the most frequent damage category.
-- Tire flat is the least frequent damage category.
-- Class imbalance requires further consideration.
-- Original dataset splits will be preserved.
-
-### Dataset Source
-
-https://cardd-ustc.github.io/
-
-Dataset files are excluded from the GitHub repository.
-Usage must comply with the original licensing terms.
-
-### Current Limitations
-
-- Full image integrity validation is pending.
-- Bounding box validation is pending.
 - AI model training has not started.
+- Damage severity prediction is not implemented.
+- Image preprocessing is currently experimental.
+- Dataset classes have unequal distributions.
 
-### Next Milestone
+## Dataset Privacy
 
-COCO annotation validation and YOLO dataset preparation.
+Dataset images, generated labels, local outputs and
+virtual environment files are excluded from Git tracking.
+
+Third-party dataset usage must comply with the original
+dataset licensing requirements.
+
+## License
+
+The original project source code is released under
+the MIT License.
+
+Third-party datasets and libraries remain subject to
+their respective licenses.
