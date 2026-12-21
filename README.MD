@@ -19,7 +19,7 @@ and generate automated service recommendations.
 
 ## Project Status
 
-Under Development - Day 8 of 90 Completed
+Under Development - Day 9 of 90 Completed
 
 ## Technology Stack
 
@@ -29,8 +29,10 @@ Under Development - Day 8 of 90 Completed
 ### Image Processing and Artificial Intelligence
 - OpenCV
 - Pillow
-- YOLO (planned model training)
-- PyTorch (planned)
+- PyTorch
+- Torchvision
+- Ultralytics YOLO
+- YOLO11n
 
 ### Backend and User Interface
 - FastAPI
@@ -60,18 +62,23 @@ Under Development - Day 8 of 90 Completed
             uploads/
             processed/
                 visualizations/
+                predictions/
             datasets/
                 raw/
                 yolo/
         docs/
+            dataset.md
+            model.md
         notebooks/
         reports/
         scripts/
         tests/
         main.py
         requirements.txt
+        requirements-ml-cpu.txt
         .gitignore
         LICENSE
+        LICENSE-MIT-legacy
         README.MD
 
 ## Implemented Features
@@ -92,9 +99,13 @@ Under Development - Day 8 of 90 Completed
 - YOLO label verification.
 - YOLO dataset configuration generation.
 - Bounding box coordinate conversion.
-- Colour-coded damage annotation visualization.
+- Colour-coded annotation visualization.
 - Batch dataset visualization.
 - Automated annotation summary report.
+- PyTorch CPU environment.
+- Pretrained YOLO11n model loading.
+- Initial AI object detection.
+- Prediction image generation.
 
 ## Dataset Information
 
@@ -178,18 +189,32 @@ Source: https://cardd-ustc.github.io/
 - Converted 8740 bounding box annotations.
 - Verified YOLO labels with zero detected errors.
 - Generated data.yaml configuration.
-- Prepared the dataset for future model training.
 
 ### Day 8 - Bounding Box Visualization
 
-- Implemented normalized coordinate denormalization.
-- Converted YOLO bounding boxes into pixel coordinates.
-- Visualized vehicle damage annotations using OpenCV.
-- Assigned unique colours to six damage categories.
+- Converted normalized YOLO coordinates into pixels.
+- Visualized damage annotations using OpenCV.
+- Assigned colours to six damage categories.
 - Developed batch annotation visualization.
 - Generated 13 unique annotated sample images.
 - Created a combined annotation summary using Pillow.
 - Performed an initial visual review of annotations.
+
+### Day 9 - YOLO Model and Environment Setup
+
+- Verified hardware compatibility.
+- Installed PyTorch and Torchvision CPU versions.
+- Resolved the Windows DLL dependency issue.
+- Verified PyTorch tensor generation.
+- Installed Ultralytics YOLO.
+- Verified Python package dependencies.
+- Selected the YOLO11n detection model.
+- Downloaded and loaded pretrained model weights.
+- Performed the first AI object detection experiment.
+- Generated an annotated prediction image.
+- Created model documentation.
+- Added CPU-specific dependency requirements.
+- Adopted GNU AGPL-3.0 for the integrated project.
 
 ## Day 8 - Visualization Results
 
@@ -200,10 +225,38 @@ Source: https://cardd-ustc.github.io/
 | Testing | 5 |
 | Total | 13 |
 
-The generated visualizations represent existing
-dataset annotations, not AI model predictions.
+## Day 9 - AI Model Information
 
-## Dataset Utility Scripts
+| Parameter | Value |
+|-----------|-------|
+| Model | YOLO11n |
+| Task | Object detection |
+| Layers | 181 |
+| Parameters | 2624080 |
+| Computational complexity | 6.7 GFLOPs |
+| Pretrained classes | 80 |
+| PyTorch | 2.16.0+cpu |
+| Ultralytics | 8.4.251 |
+| Processing device | CPU |
+
+## First AI Inference Results
+
+| Metric | Result |
+|--------|--------|
+| Detected object | Car |
+| Detected objects | 1 |
+| Confidence score | 72.24% |
+| Preprocessing time | 7.6 ms |
+| Inference time | 132.3 ms |
+| Postprocessing time | 8.5 ms |
+| Total reported processing time | 148.4 ms |
+
+The confidence score represents a single pretrained
+model detection, not overall project accuracy.
+
+Custom damage detection training is pending.
+
+## Dataset and Model Utility Scripts
 
 | Script | Purpose |
 |--------|---------|
@@ -214,7 +267,9 @@ dataset annotations, not AI model predictions.
 | create_dataset_config.py | Generate data.yaml |
 | visualize_annotations.py | Draw damage bounding boxes |
 | visualize_dataset_samples.py | Generate annotated samples |
-| create_annotation_summary.py | Generate combined annotation report |
+| create_annotation_summary.py | Generate annotation report |
+| test_yolo_model.py | Test pretrained YOLO model loading |
+| test_yolo_inference.py | Execute pretrained object detection |
 
 ## Installation
 
@@ -223,7 +278,7 @@ Clone the repository:
     git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
     cd AutoInspect-AI
 
-Create a virtual environment using Python 3.11:
+Create a virtual environment:
 
     py -3.11 -m venv .venv
 
@@ -231,11 +286,23 @@ Activate the virtual environment on Windows:
 
     .\.venv\Scripts\Activate.ps1
 
-Install dependencies:
+Install CPU-specific PyTorch dependencies:
+
+    python -m pip install -r requirements-ml-cpu.txt
+
+Install remaining project dependencies:
 
     python -m pip install -r requirements.txt
 
-Run the project entry point:
+Verify dependencies:
+
+    python -m pip check
+
+For NVIDIA GPU systems, install a compatible
+CUDA-enabled PyTorch build instead of the CPU build
+using the official PyTorch installation instructions.
+
+Run the initial project entry point:
 
     python main.py
 
@@ -248,7 +315,7 @@ Extract the dataset into:
 
     data/datasets/raw/CarDD_release/
 
-Run the following preparation scripts:
+Run:
 
     python scripts/analyze_dataset.py
     python scripts/validate_dataset.py
@@ -256,39 +323,39 @@ Run the following preparation scripts:
     python scripts/verify_yolo_dataset.py
     python scripts/create_dataset_config.py
 
-The converted dataset and its configuration will be
-stored in data/datasets/yolo/.
-
 ## Annotation Visualization
 
-Run the individual annotation visualization:
-
     python scripts/visualize_annotations.py
-
-Generate multiple annotated dataset samples:
-
     python scripts/visualize_dataset_samples.py
-
-Create the combined annotation summary:
-
     python scripts/create_annotation_summary.py
 
-Generated visualization directory:
+Output directory:
 
     data/processed/visualizations/
 
-Generated summary report:
+## Pretrained Model Testing
 
-    annotation_summary.png
+Load and test the YOLO model:
+
+    python scripts/test_yolo_model.py
+
+Place a suitable image named sample_car.jpg inside
+data/uploads/ before running inference.
+
+Run the pretrained inference experiment:
+
+    python scripts/test_yolo_inference.py
+
+Prediction output directory:
+
+    data/processed/predictions/
 
 ## Upcoming Features
 
-- YOLO training environment setup.
-- YOLO model selection and training.
-- Automated vehicle damage detection.
-- Vehicle damage classification.
-- Damage severity estimation.
+- Custom YOLO training configuration.
+- Vehicle damage detection model training.
 - Model performance evaluation.
+- Damage severity estimation.
 - Backend API development.
 - Interactive inspection dashboard.
 - Database integration.
@@ -297,26 +364,36 @@ Generated summary report:
 
 ## Current Limitations
 
-- AI model training has not started.
-- Visualized annotations are original dataset labels.
+- Custom damage detection training has not started.
+- The pretrained model recognizes general COCO objects.
 - Damage severity prediction is not implemented.
-- Image preprocessing is currently experimental.
 - Dataset classes have unequal distributions.
 - Full annotation quality inspection remains pending.
+- CPU-based training may be computationally slow.
 
 ## Dataset Privacy
 
-Dataset images, generated labels, local visualizations,
-local outputs and virtual environment files are excluded
+Dataset images, generated labels, model weights,
+local outputs and virtual environments are excluded
 from Git tracking.
 
-Third-party dataset usage must comply with the original
-dataset licensing requirements.
+Dataset usage and redistribution must comply with
+the original CarDD licensing requirements.
 
 ## License
 
-The original project source code is released under
-the MIT License.
+The integrated AutoInspect AI project is licensed
+under the GNU Affero General Public License v3.0
+(AGPL-3.0-only).
 
-Third-party datasets and libraries remain subject to
-their respective licenses.
+See LICENSE for the complete license terms.
+
+Earlier MIT-licensed releases retain their original
+license permissions. The previous license and
+copyright notice are preserved in LICENSE-MIT-legacy.
+
+Ultralytics models, third-party libraries and
+datasets remain subject to their applicable licenses.
+
+Ultralytics licensing information:
+https://www.ultralytics.com/license
