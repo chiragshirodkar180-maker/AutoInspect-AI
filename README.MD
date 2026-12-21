@@ -1,4 +1,3 @@
-
 # AutoInspect AI
 
 ### Intelligent Vehicle Damage Detection, Classification and Automated Service Recommendation System
@@ -19,32 +18,41 @@ and generate automated service recommendations.
 
 ## Project Status
 
-Under Development - Day 9 of 90 Completed
+Under Development - Day 10 of 90
+
+Initial custom model training completed successfully.
+Full dataset training and model optimization are pending.
 
 ## Technology Stack
 
 ### Programming Language
+
 - Python 3.11
 
 ### Image Processing and Artificial Intelligence
+
 - OpenCV
 - Pillow
 - PyTorch
 - Torchvision
 - Ultralytics YOLO
 - YOLO11n
+- PyYAML
 
 ### Backend and User Interface
+
 - FastAPI
 - Uvicorn
 - Streamlit
 
 ### Database and Reporting
+
 - SQLite
 - SQLAlchemy
 - ReportLab
 
 ### Development Tools
+
 - Visual Studio Code
 - Git
 - GitHub
@@ -63,15 +71,42 @@ Under Development - Day 9 of 90 Completed
             processed/
                 visualizations/
                 predictions/
+                training/
+                    day10_smoke/
+                        weights/
+                            best.pt
+                            last.pt
+                        results.csv
+                        args.yaml
             datasets/
                 raw/
                 yolo/
+                yolo_smoke/
+                    images/
+                        train/
+                        val/
+                    labels/
+                        train/
+                        val/
+                    data.yaml
         docs/
             dataset.md
             model.md
         notebooks/
         reports/
         scripts/
+            analyze_dataset.py
+            validate_dataset.py
+            convert_coco_to_yolo.py
+            verify_yolo_dataset.py
+            create_dataset_config.py
+            visualize_annotations.py
+            visualize_dataset_samples.py
+            create_annotation_summary.py
+            test_yolo_model.py
+            test_yolo_inference.py
+            prepare_smoke_dataset.py
+            train_smoke_model.py
         tests/
         main.py
         requirements.txt
@@ -106,6 +141,13 @@ Under Development - Day 9 of 90 Completed
 - Pretrained YOLO11n model loading.
 - Initial AI object detection.
 - Prediction image generation.
+- Reproducible smoke test dataset preparation.
+- Transfer learning implementation.
+- Initial custom YOLO model training.
+- Model checkpoint generation.
+- Training and validation metric generation.
+- Custom damage class verification.
+- Validation prediction visualization.
 
 ## Dataset Information
 
@@ -216,6 +258,24 @@ Source: https://cardd-ustc.github.io/
 - Added CPU-specific dependency requirements.
 - Adopted GNU AGPL-3.0 for the integrated project.
 
+### Day 10 - First Custom YOLO Training
+
+- Implemented a smoke test dataset preparation script.
+- Selected 64 training and 16 validation images.
+- Preserved the original dataset splits.
+- Ensured all six damage categories were represented.
+- Generated a separate YOLO dataset configuration.
+- Installed and configured PyYAML.
+- Implemented YOLO11n transfer learning.
+- Configured lightweight CPU training.
+- Successfully completed one training epoch.
+- Generated best.pt and last.pt checkpoints.
+- Verified all six custom damage classes.
+- Generated validation prediction images.
+- Generated training and validation metrics.
+- Identified initial classification limitations.
+- Updated dataset and model documentation.
+
 ## Day 8 - Visualization Results
 
 | Dataset Split | Sample Images |
@@ -239,7 +299,7 @@ Source: https://cardd-ustc.github.io/
 | Ultralytics | 8.4.251 |
 | Processing device | CPU |
 
-## First AI Inference Results
+## Day 9 - First AI Inference Results
 
 | Metric | Result |
 |--------|--------|
@@ -254,7 +314,109 @@ Source: https://cardd-ustc.github.io/
 The confidence score represents a single pretrained
 model detection, not overall project accuracy.
 
-Custom damage detection training is pending.
+The original pretrained model recognizes general
+COCO objects rather than the six custom vehicle
+damage categories.
+
+## Day 10 - Smoke Test Dataset
+
+A lightweight subset of CarDD was created to test
+the custom model training pipeline on limited hardware.
+
+| Dataset Split | Images |
+|---------------|--------|
+| Training | 64 |
+| Validation | 16 |
+| Total | 80 |
+
+### Sampling Strategy
+
+- Random seed: 42.
+- All six damage categories represented.
+- Original training and validation splits preserved.
+- Testing dataset excluded from training.
+- Original dataset remains unchanged.
+
+The smoke dataset is intended for pipeline
+verification rather than final model evaluation.
+
+## Day 10 - Training Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Base model | YOLO11n |
+| Training method | Transfer learning |
+| Training images | 64 |
+| Validation images | 16 |
+| Epochs | 1 |
+| Batch size | 2 |
+| Image size | 320 x 320 |
+| Device | CPU |
+| CPU threads | 2 |
+| Workers | 0 |
+| Random seed | 42 |
+| Image caching | Disabled |
+| Automatic mixed precision | Disabled |
+| Mosaic augmentation | Disabled |
+| Damage categories | 6 |
+
+## Day 10 - Training Results
+
+| Metric | Result |
+|--------|--------|
+| Training pipeline time | 34.53 seconds |
+| Validation images | 16 |
+| Validation annotations | 32 |
+| Precision | 3.52% |
+| Recall | 49.7% |
+| mAP@50 | 1.38% |
+| mAP@50-95 | 0.718% |
+| Validation inference time | 48.1 ms/image |
+
+The reported metrics are from the final checkpoint
+validation. The per-epoch results recorded in
+results.csv differ slightly.
+
+### Generated Training Outputs
+
+- best.pt
+- last.pt
+- args.yaml
+- results.csv
+- Training batch visualizations.
+- Validation ground truth images.
+- Validation prediction images.
+- Confusion matrices.
+- Precision and recall curves.
+- Training metric visualizations.
+
+### Model Verification
+
+The custom model checkpoint was loaded successfully.
+
+All six custom damage categories were verified:
+
+- Dent
+- Scratch
+- Crack
+- Glass shatter
+- Lamp broken
+- Tire flat
+
+### Initial Performance Analysis
+
+The smoke test confirmed that the custom model
+training and prediction pipeline functions correctly.
+
+However, incorrect damage classifications, overlapping
+bounding boxes, and false-positive predictions were
+observed during validation.
+
+The initial model is not suitable for reliable vehicle
+damage assessment.
+
+Additional training using the full dataset and improved
+training configurations is required.
 
 ## Dataset and Model Utility Scripts
 
@@ -270,6 +432,8 @@ Custom damage detection training is pending.
 | create_annotation_summary.py | Generate annotation report |
 | test_yolo_model.py | Test pretrained YOLO model loading |
 | test_yolo_inference.py | Execute pretrained object detection |
+| prepare_smoke_dataset.py | Generate a small training dataset |
+| train_smoke_model.py | Train and validate the initial custom model |
 
 ## Installation
 
@@ -325,6 +489,8 @@ Run:
 
 ## Annotation Visualization
 
+Run:
+
     python scripts/visualize_annotations.py
     python scripts/visualize_dataset_samples.py
     python scripts/create_annotation_summary.py
@@ -350,26 +516,105 @@ Prediction output directory:
 
     data/processed/predictions/
 
+## Custom Model Smoke Testing
+
+Complete the dataset preparation and pretrained
+model loading steps before custom model training.
+
+Generate the smoke test dataset:
+
+    python scripts/prepare_smoke_dataset.py
+
+Verify the generated configuration:
+
+    Get-Content data/datasets/yolo_smoke/data.yaml
+
+Start custom model training:
+
+    python scripts/train_smoke_model.py
+
+Default output directory for the first training run:
+
+    data/processed/training/day10_smoke/
+
+Model checkpoints:
+
+    weights/best.pt
+    weights/last.pt
+
+Training results:
+
+    results.csv
+
+Subsequent training runs may use incremented
+output directory names to preserve previous results.
+
+## Development Roadmap
+
+| Development Stage | Status |
+|-------------------|--------|
+| Project initialization | Completed |
+| Project architecture | Completed |
+| Image preprocessing | Completed |
+| Image enhancement | Completed |
+| Image validation | Completed |
+| Automated image pipeline | Completed |
+| Dataset collection | Completed |
+| Dataset analysis | Completed |
+| Dataset validation | Completed |
+| COCO to YOLO conversion | Completed |
+| Annotation visualization | Completed |
+| YOLO environment setup | Completed |
+| Pretrained inference | Completed |
+| Smoke test dataset preparation | Completed |
+| Initial custom model training | Completed |
+| Full dataset training | Pending |
+| Model performance optimization | Pending |
+| Final model evaluation | Pending |
+| Damage severity estimation | Pending |
+| Backend API development | Pending |
+| Interactive dashboard | Pending |
+| Database integration | Pending |
+| Service recommendations | Pending |
+| PDF inspection reports | Pending |
+| Final application testing | Pending |
+| Deployment | Pending |
+
 ## Upcoming Features
 
-- Custom YOLO training configuration.
-- Vehicle damage detection model training.
-- Model performance evaluation.
+- Full CarDD dataset training.
+- GPU-based training configuration.
+- Model performance optimization.
+- Precision, recall and mAP evaluation.
 - Damage severity estimation.
+- Damage classification improvements.
 - Backend API development.
 - Interactive inspection dashboard.
 - Database integration.
 - Automated service recommendations.
 - PDF inspection report generation.
+- Application deployment.
 
 ## Current Limitations
 
-- Custom damage detection training has not started.
-- The pretrained model recognizes general COCO objects.
-- Damage severity prediction is not implemented.
+- Initial custom model training used only 64 images.
+- Training was limited to one epoch.
+- Initial damage detection metrics are low.
+- Incorrect damage classifications were observed.
+- Reliable damage detection is not achieved yet.
 - Dataset classes have unequal distributions.
 - Full annotation quality inspection remains pending.
-- CPU-based training may be computationally slow.
+- Damage severity prediction is not implemented.
+- CPU-based full dataset training may be slow.
+- Full dataset training and testing remain pending.
+- The application interface is not yet implemented.
+
+## Documentation
+
+Detailed project documentation is available in:
+
+- [Dataset Documentation](docs/dataset.md)
+- [Model Documentation](docs/model.md)
 
 ## Dataset Privacy
 
@@ -379,6 +624,9 @@ from Git tracking.
 
 Dataset usage and redistribution must comply with
 the original CarDD licensing requirements.
+
+Users must obtain the original dataset separately
+and follow the dataset preparation instructions.
 
 ## License
 

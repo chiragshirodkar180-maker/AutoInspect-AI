@@ -45,3 +45,83 @@ Custom vehicle damage model training has not started.
 
 Prepare the custom YOLO training configuration
 using the CarDD dataset.
+
+## Day 10 - First Custom YOLO Training
+
+### Objective
+
+Verify the custom vehicle damage detection
+training pipeline using a small subset of CarDD.
+
+### Training Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Model | YOLO11n |
+| Training images | 64 |
+| Validation images | 16 |
+| Epochs | 1 |
+| Batch size | 2 |
+| Image size | 320 x 320 |
+| Device | CPU |
+| Workers | 0 |
+| Random seed | 42 |
+| Damage categories | 6 |
+
+### Training Results
+
+| Metric | Result |
+|--------|--------|
+| Training pipeline time | 34.53 seconds |
+| Validation images | 16 |
+| Validation annotations | 32 |
+| Precision | 3.52% |
+| Recall | 49.7% |
+| mAP@50 | 1.38% |
+| mAP@50-95 | 0.718% |
+| Validation inference time | 48.1 ms/image |
+
+These metrics are from the final checkpoint
+validation output. The per-epoch CSV metrics
+differ slightly.
+
+### Generated Outputs
+
+- best.pt
+- last.pt
+- args.yaml
+- results.csv
+- Confusion matrices
+- Precision and recall curves
+- Training batch visualizations
+- Validation ground truth images
+- Validation prediction images
+
+### Model Verification
+
+The custom model was loaded successfully.
+
+All six vehicle damage categories were present:
+
+- Dent
+- Scratch
+- Crack
+- Glass shatter
+- Lamp broken
+- Tire flat
+
+### Current Limitations
+
+The model produces incorrect classifications,
+overlapping bounding boxes, and false detections.
+
+The smoke test confirms that the training
+pipeline works. It does not establish reliable
+damage detection performance.
+
+### Next Stage
+
+- Prepare full dataset training.
+- Configure appropriate training hardware.
+- Improve model performance.
+- Evaluate using proper validation metrics.

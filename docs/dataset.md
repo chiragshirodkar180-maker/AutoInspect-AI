@@ -211,3 +211,29 @@ with the original CarDD licensing requirements.
 - Select a suitable YOLO model.
 - Prepare model training configuration.
 - Perform initial model training.
+
+## Day 10 - Smoke Test Dataset
+
+A lightweight dataset was created using
+scripts/prepare_smoke_dataset.py.
+
+| Split | Images |
+|-------|--------|
+| Training | 64 |
+| Validation | 16 |
+| Total | 80 |
+
+### Sampling Strategy
+
+- Reproducible sampling using random seed 42.
+- All six damage categories represented.
+- Original training and validation splits preserved.
+- Testing dataset excluded from training.
+- Original CarDD dataset unchanged.
+
+### Purpose
+
+The smoke dataset is used to verify the model
+training pipeline with limited computing resources.
+
+It is not intended for final model evaluation.
