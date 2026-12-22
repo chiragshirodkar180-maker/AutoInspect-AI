@@ -258,3 +258,52 @@ using the same validation split for a controlled
 performance comparison.
 
 The test split was not used for these evaluations.
+
+## Day 12 - Class Imbalance Analysis
+
+The training and validation class distributions
+were analyzed using analyze_class_balance.py.
+
+### Training Class Distribution
+
+| Category | Annotations | Images | Share |
+|----------|-------------|--------|-------|
+| Dent | 1806 | 1242 | 29.08% |
+| Scratch | 2560 | 1507 | 41.22% |
+| Crack | 651 | 434 | 10.48% |
+| Glass shatter | 475 | 469 | 7.65% |
+| Lamp broken | 494 | 489 | 7.95% |
+| Tire flat | 225 | 219 | 3.62% |
+
+Training annotation imbalance ratio: 11.38:1
+
+Individual images may contain multiple damage
+categories.
+
+### Class-Aware Sampling
+
+A separate training subset was generated using
+prepare_balanced_dataset.py.
+
+- Training images: 282
+- Validation images: 810
+- Random seed: 42
+- Duplicate training images: Not selected
+- Damage categories: 6
+- Original dataset unchanged
+
+The sampling algorithm prioritized categories
+with fewer selected images.
+
+Approximately balanced image-level representation
+does not guarantee equal annotation counts.
+
+The full validation dataset was preserved.
+
+### Findings
+
+Class-aware sampling improved some damage
+categories but reduced overall validation mAP.
+
+Class imbalance is not the only factor
+affecting detection performance.

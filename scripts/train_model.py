@@ -27,13 +27,20 @@ def train_model(profile_name, dry_run=False):
     if profile_name not in config["profiles"]:
         raise ValueError(f"Invalid profile: {profile_name}")
 
+    profile = config["profiles"][profile_name].copy()
+
+    dataset_file = profile.pop(
+        "dataset",
+        config["dataset"]
+    )
+
     settings = config["common"].copy()
 
-    settings.update(config["profiles"][profile_name])
+    settings.update(profile)
 
     model_path = BASE_DIR / config["model"]
 
-    dataset_path = BASE_DIR / config["dataset"]
+    dataset_path = BASE_DIR / dataset_file
 
     output_dir = BASE_DIR / config["output_directory"]
 
@@ -46,10 +53,15 @@ def train_model(profile_name, dry_run=False):
     device = settings["device"]
 
     print("\n===== AUTOINSPECT AI =====")
+
     print("Training profile:", profile_name)
+
     print("Model:", model_path)
+
     print("Dataset:", dataset_path)
+
     print("PyTorch version:", torch.__version__)
+
     print("CUDA available:", torch.cuda.is_available())
 
     print("\n===== TRAINING CONFIGURATION =====")
@@ -60,9 +72,13 @@ def train_model(profile_name, dry_run=False):
     if dry_run:
 
         print("\nConfiguration loaded successfully!")
+
         print("Model file found successfully!")
+
         print("Dataset configuration found!")
+
         print("Dry run completed successfully!")
+
         print("No training was performed.")
 
         return
@@ -78,10 +94,13 @@ def train_model(profile_name, dry_run=False):
         if not torch.cuda.is_available():
 
             raise RuntimeError(
-                "CUDA unavailable. Use the cpu_pilot profile."
+                "CUDA unavailable. Select a CPU profile."
             )
 
-        print("\nUsing GPU:", torch.cuda.get_device_name(0))
+        print(
+            "\nUsing GPU:",
+            torch.cuda.get_device_name(0)
+        )
 
     model = YOLO(str(model_path))
 
@@ -97,28 +116,36 @@ def train_model(profile_name, dry_run=False):
 
     save_dir = Path(model.trainer.save_dir)
 
+    best_model = save_dir / "weights" / "best.pt"
+
+    last_model = save_dir / "weights" / "last.pt"
+
     print("\n===== FINAL TRAINING REPORT =====")
 
     print("Training profile:", profile_name)
 
-    print("Training time:", round(elapsed_time, 2), "seconds")
-
-    print("Results saved at:", save_dir)
-
     print(
-        "Best model:",
-        save_dir / "weights" / "best.pt"
+        "Training time:",
+        round(elapsed_time, 2),
+        "seconds"
     )
 
-    print(
-        "Last model:",
-        save_dir / "weights" / "last.pt"
-    )
+    print("Best model:", best_model)
+
+    print("Best model available:", best_model.is_file())
+
+    print("Last model:", last_model)
+
+    print("Last model available:", last_model.is_file())
+
+    print("Results directory:", save_dir)
 
     print("Training completed successfully!")
 
 
 def main():
+
+    config = load_config()
 
     parser = argparse.ArgumentParser(
         description="AutoInspect AI Model Training"
@@ -126,7 +153,7 @@ def main():
 
     parser.add_argument(
         "--profile",
-        choices=["cpu_pilot", "gpu_full"],
+        choices=list(config["profiles"].keys()),
         default="cpu_pilot",
         help="Select the training profile"
     )

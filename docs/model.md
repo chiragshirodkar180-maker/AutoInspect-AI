@@ -231,3 +231,90 @@ Crack detection requires significant improvement.
 - Improve damage classification performance.
 - Prepare full-scale model training.
 - Preserve the test dataset for final evaluation.
+
+## Day 12 - Class-Aware Training Experiment
+
+### Completed Tasks
+
+- Analyzed training class imbalance.
+- Generated class distribution reports.
+- Implemented class-aware image sampling.
+- Created a 282-image training subset.
+- Added balanced_cpu training profile.
+- Implemented profile-specific dataset selection.
+- Completed three CPU training epochs.
+- Generated overall and per-class comparison reports.
+- Identified the best experimental checkpoint.
+
+### Training Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Model | YOLO11n |
+| Training images | 282 |
+| Validation images | 810 |
+| Epochs | 3 |
+| Batch size | 2 |
+| Image size | 320 x 320 |
+| Device | CPU |
+| Random seed | 42 |
+| Training pipeline time | 543.59 seconds |
+
+### Epoch-wise Performance
+
+| Epoch | Precision | Recall | mAP50 | mAP50-95 |
+|-------|-----------|--------|-------|----------|
+| 1 | 30.86% | 19.43% | 13.08% | 9.08% |
+| 2 | 65.71% | 23.64% | 25.69% | 19.92% |
+| 3 | 45.70% | 24.86% | 26.95% | 20.47% |
+
+### Controlled Model Comparison
+
+| Metric | Day 10 | Day 11 | Day 12 |
+|--------|--------|--------|--------|
+| Precision | 0.67% | 65.13% | 45.62% |
+| Recall | 13.28% | 23.40% | 24.86% |
+| mAP50 | 0.87% | 28.16% | 26.89% |
+| mAP50-95 | 0.35% | 22.86% | 20.40% |
+
+All three model checkpoints were evaluated
+using identical validation settings.
+
+### Per-Class AP50-95 Comparison
+
+| Category | Day 11 | Day 12 |
+|----------|--------|--------|
+| Dent | 0.8824% | 0.9245% |
+| Scratch | 0.6727% | 0.4623% |
+| Crack | 0.0070% | 0.2060% |
+| Glass shatter | 66.7758% | 50.2231% |
+| Lamp broken | 15.7403% | 14.7333% |
+| Tire flat | 53.0987% | 55.8322% |
+
+### Model Selection
+
+The Day 11 CPU pilot model remains the best
+overall experimental checkpoint based on
+validation mAP50-95.
+
+The Day 12 model produced slightly higher
+recall and improved dent, crack and tire flat
+AP scores, but lower overall mAP.
+
+Both checkpoints are retained.
+
+### Current Limitations
+
+- Crack detection performance remains very low.
+- Scratch and dent detection require improvement.
+- Training was limited to three epochs.
+- Full dataset training is pending.
+- Independent test evaluation is pending.
+
+### Next Stage
+
+- Improve training dataset coverage.
+- Investigate small damage detection.
+- Evaluate higher input resolutions.
+- Prepare full dataset training.
+- Continue controlled model optimization.

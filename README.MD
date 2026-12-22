@@ -2,171 +2,76 @@
 
 ### Intelligent Vehicle Damage Detection, Classification and Automated Service Recommendation System
 
-AutoInspect AI is an artificial intelligence and computer
-vision project designed to detect vehicle damage from
-images, classify damage types, estimate damage severity,
-and generate automated service recommendations.
+AutoInspect AI is an artificial intelligence and computer vision project designed to identify vehicle damage from images, classify damage types and generate automated service recommendations.
+
+The project is being developed through a structured 90-day development roadmap.
+
+---
 
 ## Project Objectives
 
-- Automate vehicle damage inspection.
-- Detect and classify vehicle damage.
-- Estimate damage severity.
-- Generate service and repair recommendations.
-- Generate digital vehicle inspection reports.
-- Reduce manual inspection effort.
+- Detect vehicle damage using deep learning.
+- Identify and classify multiple damage categories.
+- Locate damage using bounding boxes.
+- Analyze damage severity.
+- Generate vehicle inspection reports.
+- Recommend appropriate vehicle repair services.
+- Develop a user-friendly inspection interface.
+- Reduce manual vehicle inspection effort.
 
-## Project Status
+---
 
-Under Development - Day 11 of 90
+## Current Development Status
 
-Initial custom model training and controlled model
-evaluation have been completed.
+**Development Stage: Day 12 / 90**
 
-Full dataset training, model optimization and
-application development are pending.
+Current phase: Model Training, Dataset Optimization and Performance Evaluation.
+
+The project has successfully completed initial image processing, dataset preparation, annotation visualization, YOLO environment setup, experimental model training and class-aware dataset optimization.
+
+---
 
 ## Technology Stack
 
-### Programming Language
+| Technology | Purpose |
+|---|---|
+| Python 3.11 | Core programming language |
+| OpenCV | Computer vision and image processing |
+| NumPy | Numerical operations |
+| Pillow | Image handling |
+| PyTorch | Deep learning |
+| Torchvision | Computer vision utilities |
+| Ultralytics YOLO11 | Object detection |
+| PyYAML | Configuration management |
+| Git | Version control |
+| GitHub | Source code management |
+| VS Code | Development environment |
 
-- Python 3.11
-
-### Image Processing and Artificial Intelligence
-
-- OpenCV
-- Pillow
-- PyTorch
-- Torchvision
-- Ultralytics YOLO
-- YOLO11n
-- PyYAML
-
-### Planned Backend and User Interface
+### Planned Technologies
 
 - FastAPI
 - Uvicorn
 - Streamlit
-
-### Planned Database and Reporting
-
 - SQLite
 - SQLAlchemy
 - ReportLab
 
-### Development Tools
+---
 
-- Visual Studio Code
-- Git
-- GitHub
+## Damage Categories
 
-## Project Architecture
+The system is being trained to identify six vehicle damage categories.
 
-    AutoInspectAI/
-        app/
-            api/
-            core/
-            models/
-            services/
-            utils/
-        configs/
-            training.yaml
-        data/
-            uploads/
-            processed/
-                visualizations/
-                predictions/
-                training/
-                    day10_smoke/
-                        weights/
-                            best.pt
-                            last.pt
-                        results.csv
-                        args.yaml
-                    cpu_pilot/
-                        weights/
-                            best.pt
-                            last.pt
-                        results.csv
-                        args.yaml
-                evaluation/
-                    model_comparison.csv
-            datasets/
-                raw/
-                yolo/
-                yolo_smoke/
-        docs/
-            dataset.md
-            model.md
-        notebooks/
-        reports/
-        scripts/
-            analyze_dataset.py
-            validate_dataset.py
-            convert_coco_to_yolo.py
-            verify_yolo_dataset.py
-            create_dataset_config.py
-            visualize_annotations.py
-            visualize_dataset_samples.py
-            create_annotation_summary.py
-            test_yolo_model.py
-            test_yolo_inference.py
-            prepare_smoke_dataset.py
-            train_smoke_model.py
-            train_model.py
-            compare_models.py
-        tests/
-        main.py
-        requirements.txt
-        requirements-ml-cpu.txt
-        .gitignore
-        LICENSE
-        LICENSE-MIT-legacy
-        README.MD
+| Class ID | Damage Category |
+|---|---|
+| 0 | Dent |
+| 1 | Scratch |
+| 2 | Crack |
+| 3 | Glass shatter |
+| 4 | Lamp broken |
+| 5 | Tire flat |
 
-## Implemented Features
-
-### Image Processing
-
-- Image loading and resizing.
-- Grayscale image conversion.
-- Gaussian noise reduction.
-- Canny edge detection.
-- CLAHE contrast enhancement.
-- Brightness and contrast adjustment.
-- Image validation and exception handling.
-- Automated image preprocessing pipeline.
-
-### Dataset Engineering
-
-- CarDD dataset analysis.
-- COCO annotation validation.
-- COCO to YOLO dataset conversion.
-- YOLO label verification.
-- Dataset configuration generation.
-- Bounding box coordinate conversion.
-- Colour-coded annotation visualization.
-- Batch dataset visualization.
-- Automated annotation summary generation.
-- Reproducible smoke test dataset preparation.
-
-### Artificial Intelligence
-
-- PyTorch CPU environment.
-- Pretrained YOLO11n model integration.
-- Initial AI object detection.
-- Transfer learning implementation.
-- Custom YOLO model training.
-- Model checkpoint generation.
-- CPU and GPU training profiles.
-- YAML-based training configuration.
-- Command-line training interface.
-- Dry-run configuration validation.
-- CPU pilot training.
-- Controlled model performance comparison.
-- Precision, recall and mAP evaluation.
-- Confusion matrix analysis.
-- Validation prediction visualization.
+---
 
 ## Dataset Information
 
@@ -174,611 +79,983 @@ Dataset: Car Damage Detection Dataset (CarDD)
 
 Source: https://cardd-ustc.github.io/
 
+Original format: COCO
+
+Training format: YOLO
+
 | Dataset Split | Images | Annotations |
-|---------------|--------|-------------|
+|---|---:|---:|
 | Training | 2816 | 6211 |
 | Validation | 810 | 1744 |
 | Testing | 374 | 785 |
 | Total | 4000 | 8740 |
 
-## Damage Categories
+### Damage Distribution
 
-| YOLO ID | Category | Annotations |
-|---------|----------|-------------|
-| 0 | Dent | 2543 |
-| 1 | Scratch | 3595 |
-| 2 | Crack | 898 |
-| 3 | Glass shatter | 681 |
-| 4 | Lamp broken | 704 |
-| 5 | Tire flat | 319 |
+| Category | Annotations |
+|---|---:|
+| Dent | 2543 |
+| Scratch | 3595 |
+| Crack | 898 |
+| Glass shatter | 681 |
+| Lamp broken | 704 |
+| Tire flat | 319 |
+
+The original dataset splits are preserved.
+
+The testing split is reserved for future model performance evaluation.
+
+---
+
+## Project Structure
+
+```text
+AutoInspectAI/
+|
+|-- app/
+|   |-- api/
+|   |-- core/
+|   |-- models/
+|   |-- services/
+|   |-- utils/
+|
+|-- configs/
+|   |-- training.yaml
+|
+|-- data/
+|   |-- uploads/
+|   |-- processed/
+|   |   |-- enhanced/
+|   |   |-- pipeline/
+|   |   |-- predictions/
+|   |   |-- visualizations/
+|   |   |-- analysis/
+|   |   |   |-- class_balance.csv
+|   |   |-- evaluation/
+|   |   |   |-- model_comparison.csv
+|   |   |   |-- per_class_comparison.csv
+|   |   |-- training/
+|   |       |-- day10_smoke/
+|   |       |-- cpu_pilot/
+|   |       |-- balanced_cpu/
+|   |
+|   |-- datasets/
+|       |-- raw/
+|       |-- yolo/
+|       |-- yolo_smoke/
+|       |-- yolo_balanced/
+|
+|-- docs/
+|   |-- dataset.md
+|   |-- model.md
+|
+|-- notebooks/
+|-- reports/
+|
+|-- scripts/
+|   |-- analyze_class_balance.py
+|   |-- analyze_dataset.py
+|   |-- compare_models.py
+|   |-- convert_coco_to_yolo.py
+|   |-- create_annotation_summary.py
+|   |-- create_dataset_config.py
+|   |-- prepare_balanced_dataset.py
+|   |-- prepare_smoke_dataset.py
+|   |-- test_yolo_inference.py
+|   |-- test_yolo_model.py
+|   |-- train_model.py
+|   |-- train_smoke_model.py
+|   |-- validate_dataset.py
+|   |-- verify_yolo_dataset.py
+|   |-- visualize_annotations.py
+|   |-- visualize_dataset_samples.py
+|
+|-- tests/
+|-- main.py
+|-- requirements.txt
+|-- requirements-ml-cpu.txt
+|-- .gitignore
+|-- LICENSE
+|-- LICENSE-MIT-legacy
+|-- README.MD
+```
+
+Dataset files, generated outputs and model weights are stored locally and excluded from Git tracking.
+
+---
 
 ## Development Progress
 
 ### Day 1 - Project Initialization
 
-- Configured Python 3.11 and Visual Studio Code.
-- Created a Python virtual environment.
-- Initialized the Git repository.
-- Published the project on GitHub.
+- Created the project directory.
+- Configured Python virtual environment.
+- Initialized Git repository.
+- Configured GitHub repository.
+- Installed initial development dependencies.
+- Established modular project structure.
 
-### Day 2 - Project Architecture
+Status: Completed.
 
-- Created a modular folder structure.
-- Installed required Python libraries.
-- Created requirements.txt.
-- Verified library imports.
-
-### Day 3 - Image Preprocessing
+### Day 2 - Image Processing
 
 - Implemented image loading.
-- Extracted image dimensions and channels.
 - Implemented image resizing.
 - Implemented grayscale conversion.
-- Saved processed images.
+- Created reusable image processing components.
+- Tested sample vehicle images.
 
-### Day 4 - Advanced Image Processing
+Status: Completed.
 
-- Implemented Gaussian blur.
-- Implemented Canny edge detection.
-- Implemented CLAHE contrast enhancement.
-- Implemented brightness and contrast adjustment.
-- Created a reusable image enhancement module.
+### Day 3 - Image Enhancement
 
-### Day 5 - Automated Image Pipeline
+- Implemented image enhancement functionality.
+- Improved image preprocessing capabilities.
+- Tested image transformations.
+- Organized processed image outputs.
 
-- Implemented image format validation.
-- Added file size and dimension validation.
-- Added exception handling.
-- Created an automated preprocessing pipeline.
-- Tested valid and invalid image inputs.
+Status: Completed.
+
+### Day 4 - Image Validation
+
+- Implemented image validation.
+- Added image format verification.
+- Added image dimension checks.
+- Handled invalid and unreadable images.
+- Tested multiple image input conditions.
+
+Status: Completed.
+
+### Day 5 - Image Processing Pipeline
+
+- Integrated image validation.
+- Integrated image preprocessing.
+- Integrated image enhancement.
+- Created a reusable image processing pipeline.
+- Tested the integrated workflow.
+
+Status: Completed.
 
 ### Day 6 - Dataset Collection and Analysis
 
 - Collected the CarDD dataset.
-- Extracted COCO annotation files.
-- Analyzed 4000 images and 8740 annotations.
+- Analyzed COCO annotation files.
 - Identified six damage categories.
-- Analyzed the dataset distribution.
-- Created reusable dataset documentation.
+- Analyzed dataset distribution.
+- Verified availability of referenced images.
+- Documented dataset information.
 
-### Day 7 - YOLO Dataset Preparation
+Status: Completed.
 
-- Validated original COCO images and annotations.
-- Completed validation with zero detected errors.
+### Day 7 - Dataset Validation and YOLO Conversion
+
+- Validated original COCO annotations.
+- Verified image dimensions.
+- Checked category IDs and image IDs.
+- Validated bounding box coordinates.
 - Converted COCO annotations into YOLO format.
 - Generated 4000 YOLO label files.
-- Converted 8740 bounding box annotations.
-- Verified YOLO labels with zero detected errors.
-- Generated data.yaml configuration.
+- Converted 8740 damage annotations.
+- Generated dataset configuration.
+- Verified the converted YOLO dataset.
 
-### Day 8 - Bounding Box Visualization
+Validation errors: 0
 
-- Converted normalized YOLO coordinates into pixels.
-- Visualized damage annotations using OpenCV.
-- Assigned colours to six damage categories.
-- Developed batch annotation visualization.
-- Generated 13 unique annotated sample images.
-- Created a combined annotation summary.
-- Performed an initial visual review of annotations.
+Verification errors: 0
 
-### Day 9 - YOLO Model Integration
+Status: Completed.
 
-- Verified hardware compatibility.
-- Installed PyTorch and Torchvision CPU versions.
+### Day 8 - Annotation Visualization
+
+- Implemented bounding box visualization.
+- Converted normalized YOLO coordinates into pixel coordinates.
+- Applied category-specific annotation colors.
+- Visualized training, validation and testing samples.
+- Generated 13 annotated sample images.
+- Generated a combined annotation summary.
+- Visually inspected selected damage annotations.
+
+Generated summary:
+
+```text
+data/processed/visualizations/annotation_summary.png
+```
+
+Status: Completed.
+
+### Day 9 - YOLO Environment Setup
+
+- Installed CPU-compatible PyTorch.
+- Installed Torchvision.
+- Installed Ultralytics.
 - Resolved Windows DLL dependency issues.
-- Verified PyTorch tensor generation.
-- Installed Ultralytics YOLO.
-- Verified Python package dependencies.
-- Loaded pretrained YOLO11n weights.
-- Performed first AI object detection.
-- Generated an annotated prediction image.
-- Created model documentation.
-- Added CPU-specific dependency requirements.
-- Adopted GNU AGPL-3.0 licensing.
+- Downloaded YOLO11 Nano pretrained model.
+- Verified model loading.
+- Performed first pretrained model inference.
+- Updated machine learning dependencies.
+- Updated project licensing.
+
+Status: Completed.
 
 ### Day 10 - First Custom Model Training
 
-- Created a smoke test dataset.
-- Selected 64 training images.
-- Selected 16 validation images.
-- Preserved the original dataset splits.
-- Installed and configured PyYAML.
-- Implemented YOLO11n transfer learning.
-- Completed one CPU training epoch.
-- Generated best.pt and last.pt checkpoints.
-- Verified all six custom damage categories.
-- Generated validation prediction images.
-- Identified initial model limitations.
+- Created a small smoke-test dataset.
+- Selected samples covering six damage categories.
+- Implemented custom YOLO training.
+- Completed the first training epoch.
+- Generated initial model checkpoints.
+- Verified custom damage class names.
+- Generated initial validation predictions.
+- Identified limitations of minimal training.
 
-### Day 11 - Configurable Training and Evaluation
+Status: Completed.
 
-- Created configs/training.yaml.
-- Implemented CPU and GPU training profiles.
-- Developed a reusable training script.
-- Implemented command-line argument parsing.
-- Verified both training configurations.
-- Completed three CPU pilot training epochs.
-- Used 10% of the original training split.
-- Evaluated the full validation split.
-- Generated training and validation metrics.
-- Analyzed the normalized confusion matrix.
-- Implemented controlled model comparison.
-- Demonstrated measurable model improvement.
-- Updated dataset and model documentation.
+### Day 11 - Configurable Training and Model Comparison
 
-## Day 8 - Visualization Results
+- Implemented YAML-based training configurations.
+- Created reusable model training script.
+- Added CPU pilot training profile.
+- Prepared future GPU training profile.
+- Completed three training epochs.
+- Generated improved model checkpoints.
+- Analyzed confusion matrix and predictions.
+- Compared Day 10 and Day 11 models using the same validation dataset.
 
-| Dataset Split | Sample Images |
-|---------------|---------------|
-| Training | 5 |
-| Validation | 3 |
-| Testing | 5 |
-| Total | 13 |
+Status: Completed.
 
-## Day 9 - Pretrained Model Information
+### Day 12 - Class Imbalance Analysis and Optimization
 
-| Parameter | Value |
-|-----------|-------|
-| Model | YOLO11n |
-| Task | Object detection |
+- Analyzed training and validation class distributions.
+- Identified underrepresented damage categories.
+- Calculated annotation distribution percentages.
+- Implemented class-aware image selection.
+- Created a training subset containing 282 images.
+- Preserved the original validation dataset.
+- Added balanced CPU training configuration.
+- Trained a third experimental model.
+- Compared three model checkpoints.
+- Generated overall and per-class evaluation reports.
+- Identified improvements and performance trade-offs.
+
+Status: Completed.
+
+---
+
+## Development Environment
+
+| Component | Configuration |
+|---|---|
+| Operating System | Windows 10 |
+| Processor | Intel Core i7-7600U |
+| RAM | 8 GB |
+| Python | 3.11.9 |
+| PyTorch | 2.16.0+cpu |
+| Torchvision | 0.29.2+cpu |
+| Ultralytics | 8.4.251 |
+| Training Device | CPU |
+| CUDA Available | No |
+
+CPU-friendly training configurations are currently used because CUDA acceleration is unavailable.
+
+---
+
+## Object Detection Model
+
+Model: YOLO11 Nano (YOLO11n)
+
+Task: Object detection
+
+Initial pretrained model information:
+
+| Property | Value |
+|---|---:|
 | Layers | 181 |
 | Parameters | 2624080 |
-| Computational complexity | 6.7 GFLOPs |
-| Pretrained classes | 80 |
-| PyTorch | 2.16.0+cpu |
-| Ultralytics | 8.4.251 |
-| Processing device | CPU |
+| GFLOPs | 6.7 |
+| Original Pretrained Classes | 80 |
+| Custom Damage Classes | 6 |
 
-### First AI Inference Results
+YOLO11n was selected for its lightweight architecture and suitability for initial CPU-based experiments.
+
+Transfer learning is used to adapt the pretrained model to vehicle damage detection.
+
+---
+
+## First Pretrained Inference - Day 9
+
+Input image:
+
+```text
+data/uploads/sample_car.jpg
+```
+
+Detection results:
 
 | Metric | Result |
-|--------|--------|
-| Detected object | Car |
-| Detected objects | 1 |
-| Confidence score | 72.24% |
-| Preprocessing time | 7.6 ms |
-| Inference time | 132.3 ms |
-| Postprocessing time | 8.5 ms |
-| Total processing time | 148.4 ms |
+|---|---|
+| Detected Object | Car |
+| Detected Objects | 1 |
+| Detection Confidence | 72.24% |
+| Inference Time | 132.3 ms |
+| Preprocessing Time | 7.6 ms |
+| Postprocessing Time | 8.5 ms |
 
-The first pretrained inference experiment detected
-a vehicle using general COCO object categories.
+Prediction output:
 
-The confidence score does not represent overall
-vehicle damage detection accuracy.
+```text
+data/processed/predictions/first_prediction.jpg
+```
 
-## Day 10 - Smoke Test Dataset
+This experiment verified the inference pipeline using the original pretrained model.
 
-| Split | Images |
-|-------|--------|
-| Training | 64 |
-| Validation | 16 |
-| Total | 80 |
+It did not measure custom vehicle damage detection accuracy.
 
-### Sampling Strategy
+---
 
-- Random seed: 42.
-- All six damage categories represented.
-- Original dataset splits preserved.
-- Test dataset excluded from training.
-- Original dataset unchanged.
+## Day 10 - Smoke Test Training
 
-### Smoke Test Configuration
+### Training Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | Model | YOLO11n |
+| Training Images | 64 |
+| Validation Images | 16 |
 | Epochs | 1 |
-| Batch size | 2 |
-| Image size | 320 x 320 |
+| Image Size | 320 |
+| Batch Size | 2 |
 | Device | CPU |
 | Workers | 0 |
-| Random seed | 42 |
-| Image caching | Disabled |
-| Mixed precision | Disabled |
-| Mosaic augmentation | Disabled |
+| Seed | 42 |
 
-### Smoke Test Results
+Training time: 34.53 seconds.
 
-| Metric | Result |
-|--------|--------|
-| Training pipeline time | 34.53 seconds |
-| Validation images | 16 |
-| Validation annotations | 32 |
-| Precision | 3.52% |
-| Recall | 49.7% |
-| mAP50 | 1.38% |
-| mAP50-95 | 0.718% |
-| Validation inference time | 48.1 ms/image |
+### Generated Model Checkpoints
 
-These metrics represent the final checkpoint
-validation on the small smoke test dataset.
+```text
+data/processed/training/day10_smoke/weights/best.pt
+data/processed/training/day10_smoke/weights/last.pt
+```
 
-The smoke test successfully verified the training
-pipeline but did not achieve reliable damage detection.
+The smoke test verified that custom model training, validation, checkpoint generation and prediction visualization worked successfully.
 
-## Day 11 - Training Profiles
+The smoke-test model was not intended for reliable damage detection.
 
-Training settings are managed using:
+---
 
-    configs/training.yaml
+## Day 11 - CPU Pilot Training
 
-| Parameter | CPU Pilot | GPU Full |
-|-----------|-----------|----------|
-| Model | YOLO11n | YOLO11n |
-| Training fraction | 10% | 100% |
-| Validation images | 810 | 810 |
-| Epochs | 3 | 50 |
-| Image size | 320 | 640 |
-| Batch size | 2 | 2 |
-| Device | CPU | GPU 0 |
-| Mixed precision | Disabled | Enabled |
-| Workers | 0 | 0 |
-| Random seed | 42 | 42 |
-| Patience | 5 | 10 |
+### Training Configuration
 
-The CPU pilot profile has been successfully tested.
+| Parameter | Value |
+|---|---|
+| Training Profile | cpu_pilot |
+| Model | YOLO11n |
+| Training Fraction | 10% |
+| Epochs | 3 |
+| Image Size | 320 |
+| Batch Size | 2 |
+| Device | CPU |
+| Workers | 0 |
+| Seed | 42 |
 
-The GPU profile is prepared for future training
-on compatible CUDA-enabled hardware.
+Training time: 560.34 seconds.
 
-Actual GPU settings may require adjustment based
-on available GPU memory.
-
-## Day 11 - CPU Pilot Training Results
-
-| Metric | Result |
-|--------|--------|
-| Training pipeline time | 560.34 seconds |
-| Training epochs | 3 |
-| Training fraction | 10% |
-| Validation images | 810 |
-| Validation inference time | 36.4 ms/image |
-
-### Epoch-wise Performance
+### Epoch Performance
 
 | Epoch | Precision | Recall | mAP50 | mAP50-95 |
-|-------|-----------|--------|-------|----------|
+|---|---:|---:|---:|---:|
 | 1 | 36.47% | 12.97% | 14.54% | 10.23% |
 | 2 | 63.87% | 20.99% | 26.10% | 20.69% |
 | 3 | 65.19% | 23.53% | 28.23% | 22.90% |
 
-### Training Loss Analysis
+### Training Loss Reduction
 
-| Metric | Epoch 1 | Epoch 3 |
-|--------|---------|---------|
-| Box loss | 1.69486 | 1.48148 |
-| Classification loss | 3.64207 | 2.52990 |
-| DFL loss | 1.61222 | 1.47105 |
+| Loss | Initial | Final |
+|---|---:|---:|
+| Box Loss | 1.69486 | 1.48148 |
+| Classification Loss | 3.64207 | 2.52990 |
+| DFL Loss | 1.61222 | 1.47105 |
 
-The reduction in training losses and improvement
-in validation metrics indicate that the model is
-learning vehicle damage features.
+### Model Checkpoints
 
-## Controlled Model Performance Comparison
+```text
+data/processed/training/cpu_pilot/weights/best.pt
+data/processed/training/cpu_pilot/weights/last.pt
+```
 
-The Day 10 and Day 11 model checkpoints were
-evaluated using identical validation settings
-on the full 810-image validation split.
+The CPU pilot model achieved improved validation performance compared with the initial smoke-test model.
 
-| Metric | Day 10 | Day 11 | Improvement |
-|--------|--------|--------|-------------|
-| Precision | 0.67% | 65.13% | +64.46 pp |
-| Recall | 13.28% | 23.40% | +10.12 pp |
-| mAP50 | 0.87% | 28.16% | +27.29 pp |
-| mAP50-95 | 0.35% | 22.86% | +22.51 pp |
+---
 
-pp = percentage points.
+## Day 12 - Class Imbalance Analysis
 
-These results are from a separate controlled
-validation experiment and may differ slightly
-from the original training metrics.
+The original dataset was analyzed to identify unequal representation of damage categories.
 
-The Day 11 model demonstrates improved performance
-over the initial smoke test model.
+### Training Dataset Distribution
 
-However, the model is still experimental and is
-not suitable for reliable real-world inspections.
+| Category | Annotations | Images Containing Class | Percentage |
+|---|---:|---:|---:|
+| Dent | 1806 | 1242 | 29.08% |
+| Scratch | 2560 | 1507 | 41.22% |
+| Crack | 651 | 434 | 10.48% |
+| Glass shatter | 475 | 469 | 7.65% |
+| Lamp broken | 494 | 489 | 7.95% |
+| Tire flat | 225 | 219 | 3.62% |
 
-The independent test dataset remains reserved
-for final model evaluation.
+### Validation Dataset Distribution
 
-## Confusion Matrix Analysis
-
-| Damage Category | Correctly Matched Proportion |
-|-----------------|------------------------------|
-| Dent | 41% |
-| Scratch | 32% |
-| Crack | 1% |
-| Glass shatter | 98% |
-| Lamp broken | 39% |
-| Tire flat | 85% |
-
-These values represent diagonal entries from
-the normalized confusion matrix and are not
-overall model accuracy or per-class precision.
+| Category | Annotations | Percentage |
+|---|---:|---:|
+| Dent | 501 | 28.73% |
+| Scratch | 728 | 41.74% |
+| Crack | 177 | 10.15% |
+| Glass shatter | 135 | 7.74% |
+| Lamp broken | 141 | 8.08% |
+| Tire flat | 62 | 3.56% |
 
 ### Observations
 
-- Glass shatter and tire flat show stronger recognition.
-- Dent and scratch require further improvement.
-- Crack detection requires significant improvement.
-- Incorrect predictions and missed detections remain.
-- Additional training and class imbalance analysis
-  are required.
+- Scratch is the most represented damage category.
+- Tire flat is the least represented damage category.
+- The training annotation imbalance ratio is approximately 11.38:1.
+- Individual images may contain multiple damage categories.
+- Image-level balancing does not guarantee perfectly equal annotation counts.
+- Dataset imbalance is one of several factors affecting model performance.
 
-## Model Evaluation Metrics
+Analysis report:
 
-| Metric | Purpose |
-|--------|---------|
-| Precision | Measures correctness of positive predictions |
-| Recall | Measures successful detection of actual instances |
-| mAP50 | Mean average precision at IoU 0.50 |
-| mAP50-95 | Mean average precision across IoU 0.50 to 0.95 |
-| Box loss | Measures bounding box prediction error |
-| Classification loss | Measures classification error |
-| DFL loss | Helps optimize bounding box localization |
+```text
+data/processed/analysis/class_balance.csv
+```
 
-## Utility Scripts
+---
 
-| Script | Purpose |
-|--------|---------|
-| analyze_dataset.py | Analyze dataset statistics |
-| validate_dataset.py | Validate COCO images and annotations |
-| convert_coco_to_yolo.py | Convert COCO annotations to YOLO |
-| verify_yolo_dataset.py | Verify generated YOLO labels |
-| create_dataset_config.py | Generate data.yaml |
-| visualize_annotations.py | Draw damage bounding boxes |
-| visualize_dataset_samples.py | Generate annotated samples |
-| create_annotation_summary.py | Generate annotation report |
-| test_yolo_model.py | Verify pretrained model loading |
-| test_yolo_inference.py | Perform pretrained inference |
-| prepare_smoke_dataset.py | Generate smoke test dataset |
-| train_smoke_model.py | Execute smoke test training |
-| train_model.py | Execute configurable model training |
-| compare_models.py | Compare trained model performance |
+## Class-Aware Dataset Preparation
 
-## Installation
+A reusable class-aware dataset preparation script was developed.
 
-Clone the repository:
+Script:
 
-    git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
-    cd AutoInspect-AI
+```text
+scripts/prepare_balanced_dataset.py
+```
 
-Create a virtual environment:
+### Sampling Strategy
 
-    py -3.11 -m venv .venv
+- Select images from the original training split.
+- Prioritize underrepresented damage categories.
+- Preserve matching YOLO annotation files.
+- Avoid selecting duplicate training images.
+- Use a reproducible random seed.
+- Preserve the complete original validation split.
+- Generate a separate dataset configuration.
 
-Activate the virtual environment on Windows:
+### Dataset Configuration
 
-    .\.venv\Scripts\Activate.ps1
+| Parameter | Value |
+|---|---|
+| Selected Training Images | 282 |
+| Validation Images | 810 |
+| Damage Categories | 6 |
+| Random Seed | 42 |
+| Sampling Method | Class-aware image selection |
 
-Install CPU-specific PyTorch dependencies:
+Generated dataset:
 
-    python -m pip install -r requirements-ml-cpu.txt
+```text
+data/datasets/yolo_balanced/
+```
 
-Install remaining dependencies:
+The original dataset remains unchanged.
 
-    python -m pip install -r requirements.txt
+---
 
-Verify dependencies:
+## Day 12 - Class-Aware Model Training
 
-    python -m pip check
+### Training Configuration
 
-For GPU training, install a compatible CUDA-enabled
-PyTorch build using the official PyTorch installation
-instructions instead of the CPU-specific build.
+| Parameter | Value |
+|---|---|
+| Profile | balanced_cpu |
+| Model | YOLO11n |
+| Training Images | 282 |
+| Validation Images | 810 |
+| Epochs | 3 |
+| Image Size | 320 |
+| Batch Size | 2 |
+| Device | CPU |
+| Workers | 0 |
+| Seed | 42 |
 
-Run the project entry point:
+Total training time: 543.59 seconds.
 
-    python main.py
+### Training Performance
 
-## Dataset Preparation
+| Epoch | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| 1 | 30.86% | 19.43% | 13.08% | 9.08% |
+| 2 | 65.71% | 23.64% | 25.69% | 19.92% |
+| 3 | 45.70% | 24.86% | 26.95% | 20.47% |
 
-Download CarDD from its original source, subject
-to the dataset licensing requirements.
+### Generated Model Checkpoints
 
-Extract the dataset into:
+```text
+data/processed/training/balanced_cpu/weights/best.pt
+data/processed/training/balanced_cpu/weights/last.pt
+```
 
-    data/datasets/raw/CarDD_release/
+The class-aware experiment achieved improved recall but reduced overall precision and mean average precision compared with the Day 11 model.
 
-Run:
+---
 
-    python scripts/analyze_dataset.py
-    python scripts/validate_dataset.py
-    python scripts/convert_coco_to_yolo.py
-    python scripts/verify_yolo_dataset.py
-    python scripts/create_dataset_config.py
+## Controlled Model Performance Comparison
+
+All three experimental models were evaluated using the same original validation dataset containing 810 images.
+
+Consistent evaluation settings were used.
+
+| Model | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| Day 10 - Smoke Test | 0.67% | 13.28% | 0.87% | 0.35% |
+| Day 11 - CPU Pilot | 65.13% | 23.40% | 28.16% | 22.86% |
+| Day 12 - Class-Aware | 45.62% | 24.86% | 26.89% | 20.40% |
+
+### Per-Class Performance Comparison
+
+The following values represent class-specific AP averaged over IoU thresholds from 0.50 to 0.95.
+
+| Damage Category | Day 10 | Day 11 | Day 12 |
+|---|---:|---:|---:|
+| Dent | 0.5138% | 0.8824% | 0.9245% |
+| Scratch | 0.0639% | 0.6727% | 0.4623% |
+| Crack | 0.0005% | 0.0070% | 0.2060% |
+| Glass shatter | 0.5094% | 66.7758% | 50.2231% |
+| Lamp broken | 0.0354% | 15.7403% | 14.7333% |
+| Tire flat | 0.9980% | 53.0987% | 55.8322% |
+
+### Experimental Findings
+
+The Day 12 model demonstrated:
+
+- Improved overall recall.
+- Improved dent detection AP.
+- Improved crack detection AP.
+- Improved tire flat detection AP.
+- Reduced scratch detection AP.
+- Reduced glass shatter detection AP.
+- Reduced lamp broken detection AP.
+- Reduced overall precision.
+- Reduced overall mAP50 and mAP50-95.
+
+Crack, dent and scratch detection remain particularly weak.
+
+Class-aware sampling alone did not improve overall model performance under the current experimental conditions.
+
+### Current Best Experimental Model
+
+**Day 11 - CPU Pilot**
+
+Selection criterion: Highest overall validation mAP50-95.
+
+Best experimental checkpoint:
+
+```text
+data/processed/training/cpu_pilot/weights/best.pt
+```
+
+The Day 12 checkpoint is preserved for further experimentation.
+
+Neither model is currently suitable for reliable real-world vehicle inspection.
+
+### Evaluation Reports
+
+```text
+data/processed/evaluation/model_comparison.csv
+data/processed/evaluation/per_class_comparison.csv
+```
+
+---
+
+## Evaluation Metrics
+
+### Precision
+
+Measures the proportion of predicted detections that are correct.
+
+### Recall
+
+Measures the proportion of actual annotated objects that are successfully detected.
+
+### Intersection over Union (IoU)
+
+Measures the overlap between predicted and ground-truth bounding boxes.
+
+### mAP50
+
+Mean average precision across damage categories at an IoU threshold of 0.50.
+
+### mAP50-95
+
+Mean average precision across damage categories and IoU thresholds ranging from 0.50 to 0.95.
+
+### Confusion Matrix
+
+Helps identify correct classifications, incorrect classifications, missed detections and false-positive predictions.
+
+These metrics measure object detection performance and should not be interpreted as a single classification accuracy percentage.
+
+---
+
+## Training Profiles
+
+Training configurations are maintained in:
+
+```text
+configs/training.yaml
+```
+
+| Profile | Device | Epochs | Image Size |
+|---|---|---:|---:|
+| cpu_pilot | CPU | 3 | 320 |
+| balanced_cpu | CPU | 3 | 320 |
+| gpu_full | GPU | 50 | 640 |
+
+The GPU training profile is prepared for future hardware and has not yet been executed.
+
+---
+
+## Installation and Setup
+
+### Clone Repository
+
+```powershell
+git clone https://github.com/chiragshirodkar180-maker/AutoInspect-AI.git
+cd AutoInspect-AI
+```
+
+### Create Virtual Environment
+
+```powershell
+py -3.11 -m venv .venv
+```
+
+### Activate Virtual Environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### Install CPU Machine Learning Dependencies
+
+```powershell
+python -m pip install -r requirements-ml-cpu.txt
+```
+
+### Install Project Dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### Verify Dependencies
+
+```powershell
+python -m pip check
+```
+
+### Run Main Application
+
+```powershell
+python main.py
+```
+
+---
+
+## Dataset Preparation Commands
+
+Download the CarDD dataset separately and place it in the expected raw dataset directory before running these scripts.
+
+### Analyze Dataset
+
+```powershell
+python scripts/analyze_dataset.py
+```
+
+### Validate Dataset
+
+```powershell
+python scripts/validate_dataset.py
+```
+
+### Convert COCO to YOLO
+
+```powershell
+python scripts/convert_coco_to_yolo.py
+```
+
+### Verify YOLO Dataset
+
+```powershell
+python scripts/verify_yolo_dataset.py
+```
+
+### Generate Dataset Configuration
+
+```powershell
+python scripts/create_dataset_config.py
+```
+
+---
 
 ## Annotation Visualization
 
-    python scripts/visualize_annotations.py
-    python scripts/visualize_dataset_samples.py
-    python scripts/create_annotation_summary.py
+### Generate Annotated Dataset Samples
 
-Output directory:
+```powershell
+python scripts/visualize_dataset_samples.py
+```
 
-    data/processed/visualizations/
+### Generate Annotation Summary
 
-## Pretrained Model Testing
+```powershell
+python scripts/create_annotation_summary.py
+```
 
-    python scripts/test_yolo_model.py
+---
 
-Place a suitable image named sample_car.jpg inside
-data/uploads/ before running inference.
+## Model Environment Verification
 
-    python scripts/test_yolo_inference.py
+```powershell
+python scripts/test_yolo_model.py
+python scripts/test_yolo_inference.py
+```
 
-Output directory:
-
-    data/processed/predictions/
+---
 
 ## Smoke Test Training
 
-    python scripts/prepare_smoke_dataset.py
-    python scripts/train_smoke_model.py
+```powershell
+python scripts/prepare_smoke_dataset.py
+python scripts/train_smoke_model.py
+```
 
-Output directory:
+---
 
-    data/processed/training/day10_smoke/
+## CPU Pilot Training
 
-## Configurable Training
+### Verify Configuration
 
-Verify configuration without starting training:
+```powershell
+python scripts/train_model.py --profile cpu_pilot --dry-run
+```
 
-    python scripts/train_model.py --profile cpu_pilot --dry-run
-    python scripts/train_model.py --profile gpu_full --dry-run
+### Train Model
 
-Start CPU pilot training:
+```powershell
+python scripts/train_model.py --profile cpu_pilot
+```
 
-    python scripts/train_model.py --profile cpu_pilot
+---
 
-Default first-run output directory:
+## Class Imbalance Analysis
 
-    data/processed/training/cpu_pilot/
+```powershell
+python scripts/analyze_class_balance.py
+```
 
-Start full GPU training only when compatible
-CUDA-enabled hardware and PyTorch are available:
+---
 
-    python scripts/train_model.py --profile gpu_full
+## Prepare Class-Aware Dataset
 
-Default first-run output directory:
+```powershell
+python scripts/prepare_balanced_dataset.py
+```
 
-    data/processed/training/gpu_full/
+---
 
-Subsequent runs may generate incremented directory
-names to preserve previous training artifacts.
+## Class-Aware CPU Training
 
-## Model Performance Comparison
+### Verify Configuration
 
-After completing the Day 10 smoke test and Day 11
-CPU pilot training, run:
+```powershell
+python scripts/train_model.py --profile balanced_cpu --dry-run
+```
 
-    python scripts/compare_models.py
+### Train Model
 
-The comparison script expects the original
-day10_smoke and cpu_pilot checkpoint paths.
+```powershell
+python scripts/train_model.py --profile balanced_cpu
+```
 
-Output report:
+---
 
-    data/processed/evaluation/model_comparison.csv
+## Model Comparison
 
-View the report using PowerShell:
+After generating all three experimental model checkpoints:
 
-    Get-Content data/processed/evaluation/model_comparison.csv
+```powershell
+python scripts/compare_models.py
+```
 
-## Generated Model Artifacts
+This script evaluates the models using consistent validation settings and generates overall and per-class comparison reports.
 
-- best.pt
-- last.pt
-- args.yaml
-- results.csv
-- Training metric visualizations.
-- Confusion matrices.
-- Precision-recall curves.
-- Training batch visualizations.
-- Validation ground truth images.
-- Validation prediction images.
-- Model comparison report.
+---
 
-## Development Roadmap
+## Future GPU Training
 
-| Development Stage | Status |
-|-------------------|--------|
-| Project initialization | Completed |
-| Project architecture | Completed |
-| Image preprocessing | Completed |
-| Image enhancement | Completed |
-| Image validation | Completed |
-| Automated image pipeline | Completed |
-| Dataset collection | Completed |
-| Dataset analysis | Completed |
-| Dataset validation | Completed |
-| COCO to YOLO conversion | Completed |
-| Annotation visualization | Completed |
-| YOLO environment setup | Completed |
-| Pretrained inference | Completed |
-| Smoke test dataset | Completed |
-| Initial custom training | Completed |
-| Configurable training | Completed |
-| CPU pilot training | Completed |
-| Controlled model comparison | Completed |
-| GPU training configuration | Prepared |
-| Full dataset training | Pending |
-| Class imbalance optimization | Pending |
-| Final model evaluation | Pending |
-| Damage severity estimation | Pending |
-| Backend API development | Pending |
-| Interactive dashboard | Pending |
-| Database integration | Pending |
-| Service recommendations | Pending |
-| PDF inspection reports | Pending |
-| Final application testing | Pending |
-| Deployment | Pending |
+The GPU profile configuration can be inspected using:
 
-## Upcoming Features
+```powershell
+python scripts/train_model.py --profile gpu_full --dry-run
+```
 
-- Full dataset model training.
-- GPU-based training.
-- Class imbalance analysis and optimization.
-- Improved vehicle damage recognition.
-- Model performance optimization.
-- Damage severity estimation.
-- Backend API development.
-- Interactive inspection dashboard.
-- Database integration.
-- Automated service recommendations.
-- PDF inspection report generation.
-- Application deployment.
+GPU training will require compatible hardware and an appropriate CUDA-enabled PyTorch installation.
+
+A successful configuration dry run does not confirm CUDA availability.
+
+---
+
+## Current Features
+
+- Image loading and processing.
+- Image validation.
+- Image enhancement.
+- Integrated preprocessing pipeline.
+- Dataset analysis.
+- COCO annotation validation.
+- COCO to YOLO conversion.
+- YOLO dataset verification.
+- Bounding box visualization.
+- Annotation summary generation.
+- Pretrained YOLO inference.
+- Custom object detection training.
+- Configuration-based training.
+- CPU-friendly training profiles.
+- Model checkpoint generation.
+- Controlled model comparison.
+- Class imbalance analysis.
+- Class-aware dataset sampling.
+- Per-class performance evaluation.
+
+---
 
 ## Current Limitations
 
-- CPU pilot training used only 10% of training data.
-- Pilot training was limited to three epochs.
-- Recall remains low.
-- Crack detection requires significant improvement.
-- Incorrect classifications and missed detections remain.
-- Dataset damage categories are imbalanced.
-- GPU training remains untested.
-- Full dataset training remains pending.
-- Independent test evaluation remains pending.
+- Training is limited by available CPU resources.
+- Experimental models use small training subsets.
+- Models have been trained for very few epochs.
+- Small and visually subtle damage types remain difficult to detect.
+- Dataset categories have unequal representation.
+- Overall recall remains limited.
 - Damage severity estimation is not implemented.
-- The application interface is not yet implemented.
-- The model is not ready for real-world inspection use.
+- Service recommendation functionality is not implemented.
+- Full GPU training is pending.
+- Final testing on the reserved test dataset is pending.
+- Production deployment is pending.
+
+---
+
+## Upcoming Development
+
+- Analyze bounding box dimensions.
+- Investigate small damage detection challenges.
+- Evaluate input image resolution requirements.
+- Improve damage detection performance.
+- Optimize training configurations.
+- Perform full-dataset GPU training.
+- Evaluate model generalization.
+- Implement damage severity analysis.
+- Develop automated service recommendations.
+- Implement backend APIs.
+- Develop user interface.
+- Generate vehicle inspection reports.
+- Perform final system testing.
+- Prepare deployment and project documentation.
+
+---
+
+## Project Roadmap
+
+- [x] Project initialization
+- [x] Development environment setup
+- [x] Image processing
+- [x] Image enhancement
+- [x] Image validation
+- [x] Integrated preprocessing pipeline
+- [x] Dataset collection
+- [x] Dataset analysis
+- [x] Dataset validation
+- [x] COCO to YOLO conversion
+- [x] Annotation visualization
+- [x] YOLO environment setup
+- [x] Pretrained inference
+- [x] Smoke test training
+- [x] Configurable CPU pilot training
+- [x] Controlled model comparison
+- [x] Class imbalance analysis
+- [x] Class-aware training experiment
+- [ ] Small damage analysis
+- [ ] Full-dataset model training
+- [ ] Final model optimization
+- [ ] Damage severity estimation
+- [ ] Automated service recommendations
+- [ ] Backend development
+- [ ] User interface development
+- [ ] Inspection report generation
+- [ ] Final testing
+- [ ] Deployment
+
+---
 
 ## Documentation
 
-Detailed documentation:
+Dataset documentation:
 
-- [Dataset Documentation](docs/dataset.md)
-- [Model Documentation](docs/model.md)
+[docs/dataset.md](docs/dataset.md)
 
-## Dataset Privacy
+Model documentation:
 
-Dataset images, generated labels, model weights,
-local outputs and virtual environments are excluded
-from Git tracking.
+[docs/model.md](docs/model.md)
 
-Dataset usage and redistribution must comply with
-the original CarDD licensing requirements.
+---
 
-Users must obtain the dataset separately and
-follow the dataset preparation instructions.
+## Dataset Privacy and Repository Management
+
+Large datasets, downloaded model weights, generated training checkpoints, temporary files and processed images are excluded from Git tracking.
+
+Dataset usage and redistribution remain subject to the original CarDD licensing requirements.
+
+---
+
+## Developer
+
+**Chirag Shirodkar**
+
+Diploma in Computer Science
+
+Project: AutoInspect AI
+
+GitHub:
+
+https://github.com/chiragshirodkar180-maker
+
+---
 
 ## License
 
-The integrated AutoInspect AI project is licensed
-under the GNU Affero General Public License v3.0
-(AGPL-3.0-only).
+This project is licensed under the GNU Affero General Public License version 3 (AGPL-3.0-only).
 
-See LICENSE for the complete license terms.
+See [LICENSE](LICENSE) for the complete license terms.
 
-Earlier MIT-licensed releases retain their original
-license permissions. The previous license and
-copyright notice are preserved in LICENSE-MIT-legacy.
+Earlier MIT-licensed releases retain their original license permissions. The previous license and copyright notice are preserved in [LICENSE-MIT-legacy](LICENSE-MIT-legacy).
 
-Ultralytics models, third-party libraries and
-datasets remain subject to their applicable licenses.
+Ultralytics models, third-party libraries and datasets remain subject to their applicable licenses.
 
 Ultralytics licensing information:
+
 https://www.ultralytics.com/license
+
+---
+
+**AutoInspect AI — Building Intelligent Vehicle Inspection Through Artificial Intelligence.**

@@ -40,3 +40,15 @@ profiles:
     mosaic: 1.0
     close_mosaic: 10
     patience: 10
+
+  balanced_cpu:
+    name: balanced_cpu
+    dataset: data/datasets/yolo_balanced/data.yaml
+    device: cpu
+    epochs: 3
+    imgsz: 320
+    batch: 2
+    fraction: 1.0
+    amp: false
+    mosaic: 0.0
+    patience: 5
