@@ -1,0 +1,42 @@
+# AutoInspect AI - Training Configuration
+
+model: yolo11n.pt
+
+dataset: data/datasets/yolo/data.yaml
+
+output_directory: data/processed/training
+
+common:
+  seed: 42
+  workers: 0
+  cache: false
+  pretrained: true
+  save: true
+  plots: true
+  val: true
+  exist_ok: false
+
+profiles:
+
+  cpu_pilot:
+    name: cpu_pilot
+    device: cpu
+    epochs: 3
+    imgsz: 320
+    batch: 2
+    fraction: 0.10
+    amp: false
+    mosaic: 0.0
+    patience: 5
+
+  gpu_full:
+    name: gpu_full
+    device: 0
+    epochs: 50
+    imgsz: 640
+    batch: 2
+    fraction: 1.0
+    amp: true
+    mosaic: 1.0
+    close_mosaic: 10
+    patience: 10

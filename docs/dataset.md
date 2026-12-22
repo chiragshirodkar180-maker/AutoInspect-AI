@@ -237,3 +237,24 @@ The smoke dataset is used to verify the model
 training pipeline with limited computing resources.
 
 It is not intended for final model evaluation.
+
+## Day 11 - CPU Pilot Training Dataset
+
+The CPU pilot experiment used 10% of the original
+training split and the full validation split.
+
+| Parameter | Value |
+|-----------|-------|
+| Available training images | 2816 |
+| Training fraction | 10% |
+| Validation images | 810 |
+| Test images reserved | 374 |
+
+The original CarDD dataset and dataset splits
+remain unchanged.
+
+Both Day 10 and Day 11 models were evaluated
+using the same validation split for a controlled
+performance comparison.
+
+The test split was not used for these evaluations.
