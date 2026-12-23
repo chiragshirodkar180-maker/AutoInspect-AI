@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 13 / 90
-- Development History: Day 1 to Day 13
+- Development Stage: Day 14 / 90
+- Development History: Day 1 to Day 14
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 13.
+experiments from Day 1 through Day 14.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -1032,6 +1032,140 @@ in docs/model.md.
 
 ---
 
+## Day 14 - Validation Dataset Detection Error Analysis
+
+The original validation annotations were compared with
+predictions from the selected Day 11 CPU pilot checkpoint.
+The objective was to identify which damage categories
+were missed, misclassified or poorly localized.
+
+### Dataset Coverage and Conditions
+
+- Original validation images: 810.
+- Ground-truth annotations: 1744.
+- Damage categories: 6.
+- Model input size: 320 pixels.
+- Detection confidence threshold: 0.25.
+- Correct-match IoU threshold: 0.50.
+- Additional training: None.
+
+The original training and validation files were not changed.
+The 374-image independent test split was not used.
+
+### Class-wise Ground Truth and Prediction Distribution
+
+| Category | Ground Truth | Predictions | TP | FP | FN | Precision | Recall |
+|----------|--------------|-------------|----|----|----|-----------|--------|
+| Dent | 501 | 14 | 1 | 13 | 500 | 7.1429% | 0.1996% |
+| Scratch | 728 | 14 | 1 | 13 | 727 | 7.1429% | 0.1374% |
+| Crack | 177 | 0 | 0 | 0 | 177 | N/A* | 0.0000% |
+| Glass shatter | 135 | 429 | 125 | 304 | 10 | 29.1375% | 92.5926% |
+| Lamp broken | 141 | 59 | 21 | 38 | 120 | 35.5932% | 14.8936% |
+| Tire flat | 62 | 168 | 47 | 121 | 15 | 27.9762% | 75.8065% |
+| Total | 1744 | 684 | 195 | 489 | 1549 | 28.5088% | 11.1812% |
+
+* Crack precision is mathematically undefined because no crack
+  predictions survived the selected confidence threshold. The
+  diagnostic CSV records 0.0 by convention. Recall is zero.
+The total precision and recall use pooled detection counts,
+not an arithmetic average of class-wise percentages.
+
+
+### Coverage and Error Analysis
+
+| Diagnostic Event | Count |
+|------------------|-------|
+| Classification error | 89 |
+| Localization error | 11 |
+| Classification and localization error | 195 |
+| Extra overlapping prediction | 35 |
+| Unmatched prediction | 159 |
+| Missed ground truth | 1254 |
+
+The 295 paired classification/localization error events
+each contribute one false positive and one false negative.
+The remaining 194 prediction-only events contribute false
+positives, and 1254 unmatched ground truths contribute
+false negatives.
+
+Counts reconcile as follows:
+
+- Ground truths: 195 + 1549 = 1744.
+- Predictions: 195 + 489 = 684.
+- False positives: 89 + 11 + 195 + 35 + 159 = 489.
+- False negatives: 89 + 11 + 195 + 1254 = 1549.
+
+
+### Main Findings
+
+- The model produced only one correctly matched dent
+  and one correctly matched scratch.
+- No crack prediction survived the 0.25 confidence
+  threshold, despite 177 crack annotations.
+- Across dent, scratch and crack, only 2 of 1406 ground
+  truths were correctly detected (0.142% pooled recall).
+- Glass shatter and tire flat account for 597 of 684
+  predictions (87.28%) but only 197 of 1744 ground-truth
+  annotations (11.30%).
+- Glass shatter recall was 92.59%, but its 429 predictions
+  included 304 false positives.
+- Tire flat recall was 75.81%, but 121 of its 168
+  predictions were false positives.
+- Overall 1549 of 1744 ground truths were not correctly
+  detected (88.82%); 1254 were unmatched by the diagnostic
+  pairing process.
+- The current checkpoint is strongly skewed toward glass
+  shatter and tire flat at the selected settings.
+
+These results establish the observed failure pattern,
+not its exclusive cause. Possible factors include
+confidence calibration, the limited training subset and
+duration, annotation box sizes, feature scale and image
+complexity. Lower confidence thresholds may reveal some
+currently suppressed detections but may also increase
+false positives. A controlled threshold experiment and
+further training experiments are needed.
+
+
+### Generated Dataset-Linked Diagnostics
+
+- scripts/analyze_detection_errors.py
+- scripts/visualize_detection_errors.py
+
+```text
+data/processed/evaluation/day14_errors/
+    diagnostic_settings.json
+    overall_error_summary.csv
+    per_class_error_summary.csv
+    image_error_summary.csv
+    detection_errors.csv
+    error_examples/
+    charts/
+        class_precision_recall.png
+        class_detection_counts.png
+        error_distribution.png
+        missed_damage_percentage.png
+        ground_truth_vs_predictions.png
+```
+
+Eighteen annotated error example images were generated,
+three for each of the six error event categories. Green
+boxes represent the relevant ground-truth annotation;
+red boxes represent the prediction. Examples are selected
+from the encountered events, not a random or exhaustive
+sample.
+
+Five statistical charts were generated from the CSV
+reports. The visualization script verifies that the class
+counts reconcile with the overall totals before plotting.
+It does not perform inference or update model weights.
+
+
+For the complete model evaluation configuration,
+matching method and limitations, see docs/model.md.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -1104,13 +1238,17 @@ The original dataset remains unchanged.
 - Input resolution analysis completed.
 - Statistical visualization generation completed.
 - Controlled input resolution evaluation completed.
+- Fixed-threshold validation detection error analysis completed.
+- Class-wise detection failure analysis completed.
+- Eighteen diagnostic error example images generated.
+- Five statistical error visualization charts generated.
 
 ---
 
 ## Next Development Stage
 
 - Investigate small damage detection improvements.
-- Analyze model detection errors.
+- Investigate confidence threshold effects on missed detections.
 - Investigate suitable data augmentation strategies.
 - Evaluate higher-resolution training configurations.
 - Improve detection of dents, scratches and cracks.
@@ -1123,4 +1261,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 13 / 90**
+**Development Stage: Day 14 / 90**

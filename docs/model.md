@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 13 / 90
-- Development history: Day 1 to Day 13
+- Development stage: Day 14 / 90
+- Development history: Day 1 to Day 14
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 13.
+describes the current state through Day 14.
 
 ## Day 1 - Development Environment Setup
 
@@ -759,7 +759,251 @@ and comparison, not production deployment.
 
 ---
 
-## Current Project Model Status - Day 13
+## Day 14 - Model Detection Error Analysis and Visualization
+
+### Objectives
+
+- Identify the experimental model's most frequent failure modes.
+- Analyze false positives and false negatives per damage class.
+- Investigate incorrectly classified and poorly localized boxes.
+- Inspect diagnostic error examples.
+- Establish evidence for future model optimization.
+
+### Completed Tasks
+
+- Verified the Day 11 checkpoint and full validation dataset.
+- Implemented analyze_detection_errors.py.
+- Evaluated all 810 original validation images on CPU.
+- Generated overall, class-wise, per-image and event-level CSV reports.
+- Generated 18 annotated error example images.
+- Implemented visualize_detection_errors.py.
+- Generated five statistical visualization charts.
+- Identified the main class-wise detection failure patterns.
+
+### Evaluation Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoint | Day 11 cpu_pilot best.pt |
+| Checkpoint training resolution | 320 |
+| Evaluation input size | 320 |
+| Device | CPU |
+| Split | Original validation |
+| Validation images | 810 |
+| Ground truths | 1744 |
+| Minimum detection confidence | 0.25 |
+| Correct-match IoU threshold | 0.50 |
+| Lower localization diagnostic IoU | 0.10 |
+| NMS IoU threshold | 0.70 |
+| Maximum detections per image | 300 |
+| Additional training | No |
+
+
+The evaluated checkpoint remains:
+
+```text
+data/processed/training/cpu_pilot/weights/best.pt
+```
+
+The reserved test split was not used. The training dataset,
+validation labels and model weights were not modified.
+
+### Diagnostic Matching Method
+
+Predicted bounding boxes are obtained in original-image
+pixel coordinates. YOLO ground-truth labels are converted
+from normalized center, width and height coordinates to
+pixel-coordinate corner boxes.
+
+The diagnostic matcher processes predictions in descending
+confidence order and assigns each prediction and ground
+truth to at most one event.
+
+1. Correct-class matches with IoU at least 0.50 are paired
+   first as true positives.
+2. Remaining pairs with a different class and IoU at least
+   0.50 are classified as classification errors.
+3. Remaining same-class pairs with IoU from 0.10 up to
+   (but not including) 0.50 are localization errors.
+4. Remaining different-class pairs in the same overlap
+   interval are combined classification/localization errors.
+5. Leftover predictions with overlap of at least 0.50 with
+   any ground truth are extra overlapping predictions.
+6. Other leftover predictions are unmatched predictions.
+7. Remaining unpaired annotations are missed ground truths.
+
+For each pairing stage the highest-IoU available ground
+truth is selected. This is a deterministic, greedy
+diagnostic assignment, not the official Ultralytics mAP
+evaluation. Event labels depend on this matching order
+and the selected thresholds.
+
+An unmatched annotation does not necessarily mean there
+was no nearby prediction: predictions may have been
+filtered or paired elsewhere.
+
+Precision = TP / (TP + FP)
+Recall = TP / (TP + FN)
+
+These fixed-threshold precision and recall values should
+not be directly compared as if they were the Day 11-13
+official validation precision/recall results.
+
+
+### Overall Detection Results
+
+| Metric | Result |
+|--------|--------|
+| Validation images | 810 |
+| Ground-truth annotations | 1744 |
+| Model predictions | 684 |
+| True positives | 195 |
+| False positives | 489 |
+| False negatives | 1549 |
+| Precision | 28.5088% |
+| Recall | 11.1812% |
+| Total diagnostic evaluation duration | 73.84 seconds |
+
+
+### Error Event Distribution
+
+| Diagnostic Event | Count |
+|------------------|-------|
+| Classification error | 89 |
+| Localization error | 11 |
+| Classification and localization error | 195 |
+| Extra overlapping prediction | 35 |
+| Unmatched prediction | 159 |
+| Missed ground truth | 1254 |
+
+The 295 paired classification/localization error events
+each contribute one false positive and one false negative.
+The remaining 194 prediction-only events contribute false
+positives, and 1254 unmatched ground truths contribute
+false negatives.
+
+Counts reconcile as follows:
+
+- Ground truths: 195 + 1549 = 1744.
+- Predictions: 195 + 489 = 684.
+- False positives: 89 + 11 + 195 + 35 + 159 = 489.
+- False negatives: 89 + 11 + 195 + 1254 = 1549.
+
+
+### Class-wise Detection Results
+
+| Category | Ground Truth | Predictions | TP | FP | FN | Precision | Recall |
+|----------|--------------|-------------|----|----|----|-----------|--------|
+| Dent | 501 | 14 | 1 | 13 | 500 | 7.1429% | 0.1996% |
+| Scratch | 728 | 14 | 1 | 13 | 727 | 7.1429% | 0.1374% |
+| Crack | 177 | 0 | 0 | 0 | 177 | N/A* | 0.0000% |
+| Glass shatter | 135 | 429 | 125 | 304 | 10 | 29.1375% | 92.5926% |
+| Lamp broken | 141 | 59 | 21 | 38 | 120 | 35.5932% | 14.8936% |
+| Tire flat | 62 | 168 | 47 | 121 | 15 | 27.9762% | 75.8065% |
+| Total | 1744 | 684 | 195 | 489 | 1549 | 28.5088% | 11.1812% |
+
+* Crack precision is mathematically undefined because no crack
+  predictions survived the selected confidence threshold. The
+  diagnostic CSV records 0.0 by convention. Recall is zero.
+The total precision and recall use pooled detection counts,
+not an arithmetic average of class-wise percentages.
+
+
+### Findings and Interpretation
+
+- The model produced only one correctly matched dent
+  and one correctly matched scratch.
+- No crack prediction survived the 0.25 confidence
+  threshold, despite 177 crack annotations.
+- Across dent, scratch and crack, only 2 of 1406 ground
+  truths were correctly detected (0.142% pooled recall).
+- Glass shatter and tire flat account for 597 of 684
+  predictions (87.28%) but only 197 of 1744 ground-truth
+  annotations (11.30%).
+- Glass shatter recall was 92.59%, but its 429 predictions
+  included 304 false positives.
+- Tire flat recall was 75.81%, but 121 of its 168
+  predictions were false positives.
+- Overall 1549 of 1744 ground truths were not correctly
+  detected (88.82%); 1254 were unmatched by the diagnostic
+  pairing process.
+- The current checkpoint is strongly skewed toward glass
+  shatter and tire flat at the selected settings.
+
+These results establish the observed failure pattern,
+not its exclusive cause. Possible factors include
+confidence calibration, the limited training subset and
+duration, annotation box sizes, feature scale and image
+complexity. Lower confidence thresholds may reveal some
+currently suppressed detections but may also increase
+false positives. A controlled threshold experiment and
+further training experiments are needed.
+
+
+### Implemented Scripts and Reproduction Commands
+
+```powershell
+python scripts/analyze_detection_errors.py --limit 10
+python scripts/analyze_detection_errors.py
+python scripts/visualize_detection_errors.py
+```
+
+The optional limited run is a smoke test and is saved
+separately. The full run creates day14_errors. Repeated
+runs use a timestamped directory instead of overwriting
+existing diagnostic reports. The visualization script
+accepts --run-dir to select a particular run.
+
+### Generated Reports and Visualizations
+
+```text
+data/processed/evaluation/day14_errors/
+    diagnostic_settings.json
+    overall_error_summary.csv
+    per_class_error_summary.csv
+    image_error_summary.csv
+    detection_errors.csv
+    error_examples/
+    charts/
+        class_precision_recall.png
+        class_detection_counts.png
+        error_distribution.png
+        missed_damage_percentage.png
+        ground_truth_vs_predictions.png
+```
+
+Eighteen annotated error example images were generated,
+three for each of the six error event categories. Green
+boxes represent the relevant ground-truth annotation;
+red boxes represent the prediction. Examples are selected
+from the encountered events, not a random or exhaustive
+sample.
+
+Five statistical charts were generated from the CSV
+reports. The visualization script verifies that the class
+counts reconcile with the overall totals before plotting.
+It does not perform inference or update model weights.
+
+
+### Model Selection After Day 14
+
+No new checkpoint was trained. The Day 11 CPU pilot
+checkpoint remains the current experimental baseline
+based on its best controlled validation mAP50-95
+(22.86%) at 320 pixels.
+
+Day 14's diagnostic recall of 11.18% and precision
+of 28.51% demonstrate the baseline's limitations
+at the chosen fixed confidence and IoU settings.
+
+The detector is not suitable for unattended real-world
+damage inspection. Future experiments should retain
+the same validation split and keep the test dataset
+reserved until final evaluation.
+
+---
+
+## Current Project Model Status - Day 14
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -774,6 +1018,10 @@ and comparison, not production deployment.
 - Controlled checkpoint comparison completed.
 - Bounding box size and statistical analysis completed.
 - Input resolution evaluation completed.
+- Fixed-threshold detection error analysis completed.
+- Class-wise detection error analysis completed.
+- Eighteen annotated diagnostic examples generated.
+- Five statistical error visualization charts generated.
 - Best experimental checkpoint and evaluated
   resolution identified.
 - Full-dataset training pending.
@@ -799,7 +1047,8 @@ and comparison, not production deployment.
 
 ## Next Development Stage
 
-- Analyze model error cases and missed detections.
+- Investigate confidence thresholds with controlled evaluation.
+- Examine whether weak-class detections are suppressed or absent.
 - Investigate small and thin damage detection.
 - Evaluate suitable augmentation strategies.
 - Prepare controlled higher-resolution training.
@@ -829,4 +1078,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 13 / 90**
+**Development Stage: Day 14 / 90**
