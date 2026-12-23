@@ -1,4 +1,3 @@
-
 # AutoInspect AI - Dataset Documentation
 
 ## Dataset Information
@@ -8,7 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 7
+- Development Stage: Day 13 / 90
+- Development History: Day 1 to Day 13
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -36,32 +36,312 @@
 
 ## Original Dataset Structure
 
-    CarDD_release/
-        CarDD_COCO/
-            annotations/
-            train2017/
-            val2017/
-            test2017/
-        CarDD_SOD/
+```text
+CarDD_release/
+    CarDD_COCO/
+        annotations/
+        train2017/
+        val2017/
+        test2017/
+    CarDD_SOD/
+```
 
 ## YOLO Dataset Structure
 
-    yolo/
-        images/
-            train/
-            val/
-            test/
-        labels/
-            train/
-            val/
-            test/
-        data.yaml
+```text
+yolo/
+    images/
+        train/
+        val/
+        test/
+    labels/
+        train/
+        val/
+        test/
+    data.yaml
+```
 
 ## COCO Annotation Files
 
 - instances_train2017.json
 - instances_val2017.json
 - instances_test2017.json
+
+---
+
+The following development history covers the project
+foundation, dataset preparation, model setup and dataset
+experiments from Day 1 through Day 13.
+
+## Day 1 - Project Initialization and Development Environment
+
+The AutoInspect AI project was initialized to build an
+intelligent vehicle damage detection, classification
+and automated service recommendation system.
+
+### Development Environment
+
+- Operating system: Windows 10.
+- Programming language: Python 3.11.9 (64-bit).
+- Code editor: Visual Studio Code.
+- Project directory: C:/AutoInspectAI.
+- Virtual environment: .venv.
+- Version control: Git and GitHub.
+
+The virtual environment was created and activated.
+The initial Python program, main.py, was executed
+successfully to verify the development environment.
+
+### Version Control
+
+- Git repository initialized.
+- GitHub repository connected.
+- Initial README.MD and .gitignore created.
+- Initial project files committed.
+
+Repository:
+
+https://github.com/chiragshirodkar180-maker/AutoInspect-AI
+
+### Outcome
+
+The development foundation was established.
+Dataset collection and AI model training had
+not yet begun.
+
+---
+
+## Day 2 - Project Architecture and Dependencies
+
+A modular Python project structure was established
+to separate application logic, image processing,
+data storage and future model integration.
+
+### Initial Project Structure
+
+```text
+AutoInspectAI/
+    app/
+        api/
+        core/
+        models/
+        services/
+        utils/
+    data/
+        uploads/
+        processed/
+    notebooks/
+    reports/
+    tests/
+    .venv/
+    .gitignore
+    LICENSE
+    README.MD
+    requirements.txt
+    main.py
+```
+
+Additional dataset, documentation, script and
+configuration directories were introduced as
+development progressed.
+
+### Installed Dependencies
+
+| Dependency | Purpose |
+|------------|---------|
+| OpenCV (opencv-python) | Computer vision and image processing |
+| Pillow | Image handling |
+| FastAPI | Planned backend API |
+| Uvicorn | API server |
+| Streamlit | Planned user interface |
+| SQLAlchemy | Database integration |
+| ReportLab | Planned PDF report generation |
+| python-multipart | Planned file upload handling |
+
+The installed dependencies were verified and
+recorded in requirements.txt.
+
+### Data Organization
+
+- Input images are stored in data/uploads/.
+- Generated images are stored in data/processed/.
+- Application services are separated from data files.
+- Local data and environment files are kept out of
+  Git tracking according to the project's ignore rules.
+
+The project architecture was prepared for future
+dataset processing and machine learning integration.
+
+---
+
+## Day 3 - Basic Image Preprocessing
+
+A reusable computer vision service was implemented
+using Python and OpenCV.
+
+### Implemented Module
+
+```text
+app/services/image_processor.py
+```
+
+### Implemented Operations
+
+- Image loading and readability checks.
+- Image dimension inspection.
+- Image resizing.
+- BGR-to-grayscale conversion.
+- Saving processed images.
+
+### Sample Image Processing
+
+| Parameter | Value |
+|-----------|-------|
+| Sample input | data/uploads/sample_car.jpg |
+| Original image dimensions | 800 x 600 pixels |
+| Resized image dimensions | 640 x 480 pixels |
+| Original image channels | 3 |
+| Grayscale image channels | 1 |
+
+### Generated Outputs
+
+```text
+data/processed/
+    resized_car.jpg
+    grayscale_car.jpg
+```
+
+The ImageProcessor class provides reusable
+image preprocessing functionality.
+
+These experiments used a local sample image.
+The original input image was preserved.
+No CarDD dataset transformations were performed
+at this stage.
+
+---
+
+## Day 4 - Image Enhancement
+
+A reusable ImageEnhancer class was implemented
+to investigate classical image enhancement
+techniques for vehicle photographs.
+
+### Implemented Module
+
+```text
+app/services/image_enhancer.py
+```
+
+### Image Enhancement Techniques
+
+- Image resizing.
+- Gaussian smoothing for noise reduction.
+- Grayscale conversion.
+- Canny edge detection.
+- Contrast Limited Adaptive Histogram
+  Equalization (CLAHE).
+- Brightness and contrast adjustment.
+
+Image histograms and histogram equalization
+were also studied as part of enhancement.
+
+### Generated Outputs
+
+```text
+data/processed/enhanced/
+    resized_car.png
+    blurred_car.png
+    grayscale_car.png
+    edges_car.png
+    clahe_car.png
+    brightness_contrast_car.png
+```
+
+All six enhanced sample images were generated.
+
+### Findings
+
+Enhancement techniques provide different ways to
+visualize image details and edges. However, their
+effect on damage detection accuracy requires
+controlled model experiments.
+
+These outputs were generated for experimentation.
+They were not used to modify the original CarDD
+dataset or replace its training images.
+
+---
+
+## Day 5 - Image Validation and Automated Preprocessing Pipeline
+
+Image validation and preprocessing were combined
+into a reusable application pipeline.
+
+### Implemented Modules
+
+- app/services/image_validator.py
+- app/services/image_pipeline.py
+
+### Image Validation Criteria
+
+| Check | Initial Project Requirement |
+|-------|-----------------------------|
+| File existence | Existing regular file |
+| Supported formats | JPG, JPEG, PNG, WEBP |
+| File size | Nonempty and at most 10 MiB |
+| Image readability | Successfully decoded image |
+| Minimum dimensions | 224 x 224 pixels |
+| Maximum dimensions | 4096 x 4096 pixels |
+
+The validator rejects unsuitable input files
+before image preprocessing. These limits are
+application-specific and are not CarDD or
+YOLO dataset requirements.
+
+### Automated Pipeline
+
+```text
+Input Image
+    |
+Image Validation
+    |
+Basic Image Preprocessing
+    |
+Image Enhancement
+    |
+Save Processed Outputs
+```
+
+The pipeline integrates ImageValidator,
+ImageProcessor and ImageEnhancer without
+duplicating their processing logic.
+
+Each successful run generates a unique run
+directory containing two basic processed
+images and six enhanced images.
+
+### Output Directory
+
+```text
+data/processed/pipeline/
+    <run_id>/
+        basic/
+        enhanced/
+```
+
+### Verification
+
+Valid sample images were processed successfully.
+Invalid input cases, including missing files,
+empty images, corrupted images and unsuitable
+image sizes, were tested.
+
+The validation and automated preprocessing
+foundation was established before collecting
+the labeled CarDD dataset on Day 6.
+
+---
 
 ## Day 6 - Dataset Analysis
 
@@ -71,6 +351,8 @@ script named scripts/analyze_dataset.py.
 All referenced image files were found successfully.
 The original dataset splits were preserved.
 
+---
+
 ## Day 7 - Dataset Validation
 
 The original COCO dataset was validated using
@@ -78,13 +360,13 @@ scripts/validate_dataset.py.
 
 Validation checks included:
 
-- Missing images
-- Unreadable images
-- Image dimension mismatches
-- Invalid image IDs
-- Invalid category IDs
-- Invalid bounding box sizes
-- Out-of-bound bounding boxes
+- Missing images.
+- Unreadable images.
+- Image dimension mismatches.
+- Invalid image IDs.
+- Invalid category IDs.
+- Invalid bounding box sizes.
+- Out-of-bound bounding boxes.
 
 Total detected validation errors: 0
 
@@ -110,11 +392,11 @@ scripts/verify_yolo_dataset.py.
 
 Verification included:
 
-- Image and label file matching
-- Class ID validation
-- Normalized coordinate validation
-- Bounding box boundary validation
-- Image and annotation count verification
+- Image and label file matching.
+- Class ID validation.
+- Normalized coordinate validation.
+- Bounding box boundary validation.
+- Image and annotation count verification.
 
 Total detected verification errors: 0
 
@@ -125,12 +407,14 @@ scripts/create_dataset_config.py.
 
 The configuration contains:
 
-- Dataset root path
-- Training image path
-- Validation image path
-- Testing image path
-- Number of damage classes
-- Class names and IDs
+- Dataset root path.
+- Training image path.
+- Validation image path.
+- Testing image path.
+- Number of damage classes.
+- Class names and IDs.
+
+---
 
 ## Day 8 - Bounding Box Visualization
 
@@ -162,11 +446,15 @@ coordinates into pixel coordinates using OpenCV.
 
 ### Output Directory
 
+```text
 data/processed/visualizations/
+```
 
 ### Generated Report
 
+```text
 annotation_summary.png
+```
 
 An initial visual review was performed on the
 generated samples.
@@ -174,43 +462,92 @@ generated samples.
 The visualized annotations represent existing
 dataset labels, not AI model predictions.
 
-## Dataset Limitations
+---
 
-- Unequal damage category distribution.
-- Scratch has the highest annotation count.
-- Tire flat has the lowest annotation count.
-- No direct damage severity labels.
-- Limited to six damage categories.
-- Visual annotation accuracy requires further review.
-- AI model training and evaluation are pending.
+## Day 9 - YOLO Environment Setup and Pretrained Model Verification
 
-## Dataset Privacy and Licensing
+The machine learning environment was configured
+to prepare for training a custom vehicle damage
+detection model using the converted CarDD dataset.
 
-Dataset files are excluded from Git tracking.
+### Hardware and Software Configuration
 
-Dataset usage and redistribution must comply
-with the original CarDD licensing requirements.
+| Parameter | Value |
+|-----------|-------|
+| Processor | Intel Core i7-7600U |
+| RAM | 7.88 GB |
+| Python | 3.11.9 |
+| PyTorch | 2.16.0+cpu |
+| TorchVision | 0.29.2+cpu |
+| Ultralytics | 8.4.251 |
+| CUDA available | No |
+| Training device | CPU |
+| Pretrained model | YOLO11n |
+| Pretrained classes | 80 general COCO categories |
 
-## Current Status
+An initial PyTorch DLL import error was resolved
+by installing the Microsoft Visual C++ x64 runtime.
 
-- Dataset collection completed.
-- Dataset analysis completed.
-- Dataset validation completed.
-- COCO to YOLO conversion completed.
-- YOLO verification completed.
-- Dataset configuration completed.
-- Bounding box visualization completed.
-- Batch annotation visualization completed.
-- Annotation summary report generated.
-- Initial visual annotation review completed.
+PyTorch tensor creation, package dependencies and
+pretrained model loading were verified.
 
-## Next Development Stage
+### Implemented Scripts
 
-- Set up the YOLO training environment.
-- Understand YOLO model architecture.
-- Select a suitable YOLO model.
-- Prepare model training configuration.
-- Perform initial model training.
+- scripts/test_yolo_model.py
+- scripts/test_yolo_inference.py
+
+### Dependency Configuration
+
+- requirements.txt
+- requirements-ml-cpu.txt
+
+### First Pretrained Inference
+
+The pretrained YOLO11 Nano model was tested on
+data/uploads/sample_car.jpg.
+
+| Parameter | Observed Result |
+|-----------|-----------------|
+| Detected object | Car |
+| Detected objects | 1 |
+| Detection confidence | 72.24% |
+| Preprocessing time | 7.6 ms |
+| Inference time | 132.3 ms |
+| Postprocessing time | 8.5 ms |
+
+### Generated Prediction
+
+```text
+data/processed/predictions/first_prediction.jpg
+```
+
+### Dataset and Training Readiness
+
+- The pretrained model loaded successfully.
+- CPU-based inference was verified.
+- The converted CarDD dataset and data.yaml were
+  available for the next custom training stage.
+- The original training, validation and testing
+  splits remained unchanged.
+- No custom CarDD training was performed on Day 9.
+
+The pretrained model detected a general car
+object, not individual vehicle damage regions.
+The confidence value represents the confidence
+of that single prediction, not damage detection
+accuracy.
+
+### Project Documentation and License
+
+Model setup and inference results were documented
+in docs/model.md. The project license was updated
+to AGPL-3.0, while the previous MIT license notice
+was preserved in LICENSE-MIT-legacy.
+
+The original dataset and third-party components
+retain their separate applicable license terms.
+
+---
 
 ## Day 10 - Smoke Test Dataset
 
@@ -231,12 +568,20 @@ scripts/prepare_smoke_dataset.py.
 - Testing dataset excluded from training.
 - Original CarDD dataset unchanged.
 
+### Dataset Location
+
+```text
+data/datasets/yolo_smoke/
+```
+
 ### Purpose
 
 The smoke dataset is used to verify the model
 training pipeline with limited computing resources.
 
 It is not intended for final model evaluation.
+
+---
 
 ## Day 11 - CPU Pilot Training Dataset
 
@@ -247,6 +592,7 @@ training split and the full validation split.
 |-----------|-------|
 | Available training images | 2816 |
 | Training fraction | 10% |
+| Approximate training images | 282 |
 | Validation images | 810 |
 | Test images reserved | 374 |
 
@@ -259,10 +605,12 @@ performance comparison.
 
 The test split was not used for these evaluations.
 
+---
+
 ## Day 12 - Class Imbalance Analysis
 
 The training and validation class distributions
-were analyzed using analyze_class_balance.py.
+were analyzed using scripts/analyze_class_balance.py.
 
 ### Training Class Distribution
 
@@ -280,10 +628,27 @@ Training annotation imbalance ratio: 11.38:1
 Individual images may contain multiple damage
 categories.
 
+### Validation Class Distribution
+
+| Category | Annotations | Images | Share |
+|----------|-------------|--------|-------|
+| Dent | 501 | 352 | 28.73% |
+| Scratch | 728 | 431 | 41.74% |
+| Crack | 177 | 122 | 10.15% |
+| Glass shatter | 135 | 134 | 7.74% |
+| Lamp broken | 141 | 139 | 8.08% |
+| Tire flat | 62 | 59 | 3.56% |
+
+### Generated Analysis Report
+
+```text
+data/processed/analysis/class_balance.csv
+```
+
 ### Class-Aware Sampling
 
 A separate training subset was generated using
-prepare_balanced_dataset.py.
+scripts/prepare_balanced_dataset.py.
 
 - Training images: 282
 - Validation images: 810
@@ -295,10 +660,24 @@ prepare_balanced_dataset.py.
 The sampling algorithm prioritized categories
 with fewer selected images.
 
-Approximately balanced image-level representation
-does not guarantee equal annotation counts.
+Class-aware image-level representation does not
+guarantee equal annotation counts.
 
 The full validation dataset was preserved.
+
+### Class-Aware Dataset Location
+
+```text
+data/datasets/yolo_balanced/
+    images/
+        train/
+    labels/
+        train/
+    data.yaml
+```
+
+The configuration references the original full
+validation split.
 
 ### Findings
 
@@ -307,3 +686,441 @@ categories but reduced overall validation mAP.
 
 Class imbalance is not the only factor
 affecting detection performance.
+
+---
+
+## Day 13 - Bounding Box Size Analysis
+
+Bounding box analysis was performed to investigate
+the difficulty of detecting small and thin vehicle
+damage regions.
+
+### Objectives
+
+- Analyze vehicle damage bounding box dimensions.
+- Identify small damage regions.
+- Identify thin damage regions.
+- Analyze damage size distribution.
+- Investigate the relationship between damage size
+  and model input resolution.
+- Support future model optimization.
+
+### Analysis Coverage
+
+| Split | Images | Annotations |
+|-------|--------|-------------|
+| Training | 2816 | 6211 |
+| Validation | 810 | 1744 |
+| Total | 3626 | 7955 |
+
+The testing dataset was excluded from this analysis.
+
+### Analysis Script
+
+```text
+scripts/analyze_bounding_boxes.py
+```
+
+The script calculates:
+
+- Original image width.
+- Original image height.
+- Bounding box width in pixels.
+- Bounding box height in pixels.
+- Bounding box area in square pixels.
+- Bounding box area percentage.
+- Projected bounding box dimensions at multiple
+  input resolutions.
+- Class-wise small bounding box distribution.
+- Class-wise thin bounding box distribution.
+- Median bounding box width, height and area.
+
+### Bounding Box Size Calculation
+
+Normalized YOLO bounding box dimensions are
+converted into pixel dimensions using the original
+image width and height.
+
+#### Bounding Box Width
+
+```text
+Box Width = Normalized Width × Image Width
+```
+
+#### Bounding Box Height
+
+```text
+Box Height = Normalized Height × Image Height
+```
+
+#### Bounding Box Area
+
+```text
+Box Area = Box Width × Box Height
+```
+
+#### Relative Bounding Box Area
+
+```text
+Area Percentage = (Box Area / Image Area) × 100
+```
+
+The relative area represents the percentage of
+the image occupied by the rectangular damage
+annotation.
+
+It does not represent the exact physical damaged
+area or damage severity.
+
+---
+
+## Input Resolution Analysis
+
+Three model input resolutions were investigated.
+
+| Resolution | Input Size |
+|------------|------------|
+| Low | 320 × 320 |
+| Medium | 480 × 480 |
+| High | 640 × 640 |
+
+Aspect-ratio-preserving resizing was used to
+estimate the projected bounding box dimensions.
+
+### Resizing Scale
+
+```text
+Scale = minimum(
+    Input Resolution / Image Width,
+    Input Resolution / Image Height
+)
+```
+
+### Projected Bounding Box Dimensions
+
+```text
+Projected Width = Original Box Width × Scale
+
+Projected Height = Original Box Height × Scale
+
+Projected Area = Projected Width × Projected Height
+```
+
+These calculations estimate bounding box dimensions
+before additional preprocessing and integer rounding.
+
+Actual model input tensors may use rectangular
+padding depending on the validation configuration.
+
+---
+
+## Small and Thin Bounding Box Criteria
+
+Project-specific diagnostic thresholds were
+introduced to identify potentially difficult
+damage regions.
+
+| Bounding Box Type | Diagnostic Condition |
+|-------------------|----------------------|
+| Small | Projected area below 1024 square pixels |
+| Thin | Shorter projected side below 16 pixels |
+
+### Small Bounding Box
+
+A small bounding box is an annotation whose
+projected area is less than 32 × 32 square pixels.
+
+### Thin Bounding Box
+
+A thin bounding box is an annotation whose
+projected width or height is less than 16 pixels.
+
+A bounding box can satisfy both conditions.
+
+These thresholds are used for dataset analysis.
+They are not official damage severity categories
+or standard COCO evaluation size definitions.
+
+---
+
+## Crack Bounding Box Analysis
+
+Crack annotations were analyzed separately
+because crack detection performance was
+particularly low in previous training experiments.
+
+### Training Dataset
+
+| Resolution | Crack Annotations | Small Boxes | Thin Boxes |
+|------------|-------------------|-------------|------------|
+| 320 | 651 | 60.37% | 41.94% |
+| 480 | 651 | 39.78% | 28.26% |
+| 640 | 651 | 25.50% | 18.13% |
+
+### Validation Dataset
+
+| Resolution | Crack Annotations | Small Boxes | Thin Boxes |
+|------------|-------------------|-------------|------------|
+| 320 | 177 | 55.37% | 46.89% |
+| 480 | 177 | 42.37% | 31.07% |
+| 640 | 177 | 30.51% | 18.64% |
+
+### Observations
+
+- Cracks frequently occupy small image regions.
+- At 320 pixels, 60.37% of training crack
+  annotations satisfy the small box criterion.
+- At 640 pixels, this percentage decreases
+  to 25.50%.
+- The proportion of thin crack annotations
+  decreases as input resolution increases.
+- Scratches and dents also contain relatively
+  small damage regions.
+- Glass shatter and tire flat generally occupy
+  larger image regions.
+- Higher resolution increases projected damage
+  bounding box dimensions.
+- Larger projected bounding boxes do not
+  necessarily improve model performance.
+
+The analysis identifies damage size as a possible
+factor affecting model detection performance.
+
+Other factors include training duration, dataset
+representation, visual complexity, feature scale
+and annotation quality.
+
+---
+
+## Day 13 - Bounding Box Visualization
+
+Statistical visualization was implemented using
+Matplotlib.
+
+### Visualization Script
+
+```text
+scripts/visualize_bounding_box_analysis.py
+```
+
+### Implemented Visualizations
+
+#### 1. Resolution Comparison
+
+Compares the proportion of small and thin
+bounding boxes at:
+
+- 320 pixels.
+- 480 pixels.
+- 640 pixels.
+
+Separate training and validation distributions
+are displayed.
+
+#### 2. Class-Wise Comparison
+
+Compares six vehicle damage categories across
+the three evaluated input resolutions.
+
+The visualization includes:
+
+- Training small bounding boxes.
+- Training thin bounding boxes.
+- Validation small bounding boxes.
+- Validation thin bounding boxes.
+
+#### 3. Bounding Box Area Distribution
+
+Box plots represent the relative bounding box
+area distribution for each damage category.
+
+The visualization helps identify:
+
+- Median bounding box area.
+- Variation in damage region sizes.
+- Differences between damage categories.
+- Differences between training and validation
+  distributions.
+
+Outlier markers are hidden for readability;
+the underlying annotation data remains unchanged.
+
+### Generated Visualizations
+
+```text
+data/processed/analysis/
+    bounding_box_resolution_comparison.png
+    bounding_box_class_comparison.png
+    bounding_box_area_distribution.png
+```
+
+### Generated Analysis Reports
+
+```text
+data/processed/analysis/
+    bounding_box_details.csv
+    bounding_box_summary.csv
+```
+
+### Analysis Results
+
+| Parameter | Result |
+|-----------|--------|
+| Images analyzed | 3626 |
+| Annotations analyzed | 7955 |
+| Damage categories | 6 |
+| Resolutions analyzed | 3 |
+| Dataset splits analyzed | 2 |
+| Detailed annotation records | 7955 |
+| Summary records | 36 |
+| Statistical graphs generated | 3 |
+
+All bounding box analysis and visualization
+operations completed successfully.
+
+---
+
+## Day 13 - Dataset-Based Resolution Evaluation
+
+The full original validation dataset was used
+to investigate the effect of inference resolution
+on the Day 11 CPU pilot checkpoint.
+
+### Evaluation Dataset
+
+| Parameter | Value |
+|-----------|-------|
+| Validation images | 810 |
+| Validation annotations | 1744 |
+| Damage categories | 6 |
+| Evaluated resolutions | 320, 480, 640 |
+| Additional model training | No |
+
+### Evaluation Results
+
+| Resolution | Precision | Recall | mAP50 | mAP50-95 |
+|------------|-----------|--------|-------|----------|
+| 320 | 65.13% | 23.40% | 28.16% | 22.86% |
+| 480 | 82.66% | 25.10% | 27.83% | 21.24% |
+| 640 | 78.54% | 23.31% | 20.70% | 13.54% |
+
+### Findings
+
+Higher inference resolution increased projected
+damage box sizes but did not improve overall
+validation mAP50-95 for the current checkpoint.
+
+The 320-pixel resolution remains the best overall
+evaluated configuration based on mAP50-95.
+
+The 480-pixel resolution achieved the highest
+precision and recall.
+
+Higher-resolution model training remains a
+separate future experiment.
+
+### Evaluation Reports
+
+```text
+data/processed/evaluation/
+    resolution_comparison.csv
+    resolution_per_class_comparison.csv
+```
+
+Detailed model evaluation information is available
+in docs/model.md.
+
+---
+
+## Dataset Limitations
+
+- Unequal damage category distribution.
+- Scratch has the highest annotation count.
+- Tire flat has the lowest annotation count.
+- Crack annotations frequently occupy small and
+  thin image regions.
+- Limited representation of certain damage
+  categories.
+- No direct damage severity labels.
+- Limited to six damage categories.
+- Bounding boxes do not represent the exact
+  physical shape of damage.
+- Visual annotation accuracy requires further review.
+- Experimental models have been trained using
+  limited training subsets and few epochs.
+- Full-dataset model training remains pending.
+- Final testing on the reserved test dataset
+  remains pending.
+- Current experimental detection performance is
+  insufficient for reliable real-world inspection.
+
+---
+
+## Dataset Privacy and Licensing
+
+Dataset files are excluded from Git tracking.
+
+Generated dataset subsets, analysis reports,
+visualizations and model weights are stored
+locally.
+
+Dataset usage and redistribution must comply
+with the original CarDD licensing requirements.
+
+The original dataset remains unchanged.
+
+---
+
+## Current Status
+
+- Development environment and Git repository initialized.
+- Modular project structure and dependencies configured.
+- Basic image preprocessing implemented.
+- Image enhancement implemented.
+- Image validation implemented.
+- Automated preprocessing pipeline verified.
+- CPU-based YOLO environment configured.
+- Pretrained YOLO model loading and inference verified.
+- Dataset collection completed.
+- Dataset analysis completed.
+- Dataset validation completed.
+- COCO to YOLO conversion completed.
+- YOLO verification completed.
+- Dataset configuration completed.
+- Bounding box visualization completed.
+- Batch annotation visualization completed.
+- Annotation summary report generated.
+- Initial visual annotation review completed.
+- Smoke test dataset preparation completed.
+- Initial custom model training completed.
+- CPU pilot training dataset preparation completed.
+- Class imbalance analysis completed.
+- Class-aware dataset preparation completed.
+- Class-aware training experiment completed.
+- Bounding box size analysis completed.
+- Small damage analysis completed.
+- Thin damage analysis completed.
+- Damage area distribution analysis completed.
+- Input resolution analysis completed.
+- Statistical visualization generation completed.
+- Controlled input resolution evaluation completed.
+
+---
+
+## Next Development Stage
+
+- Investigate small damage detection improvements.
+- Analyze model detection errors.
+- Investigate suitable data augmentation strategies.
+- Evaluate higher-resolution training configurations.
+- Improve detection of dents, scratches and cracks.
+- Perform full-dataset model training.
+- Evaluate model generalization.
+- Perform final model evaluation on the reserved
+  test dataset.
+
+---
+
+**AutoInspect AI - Dataset Documentation**
+
+**Development Stage: Day 13 / 90**
