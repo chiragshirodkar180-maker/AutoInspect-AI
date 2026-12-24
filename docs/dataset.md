@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 14 / 90
-- Development History: Day 1 to Day 14
+- Development Stage: Day 15 / 90
+- Development History: Day 1 to Day 15
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 14.
+experiments from Day 1 through Day 15.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -1166,6 +1166,140 @@ matching method and limitations, see docs/model.md.
 
 ---
 
+## Day 15 - Validation Confidence Threshold Analysis
+
+The original validation dataset was reused to isolate
+the effects of prediction confidence filtering. No labels
+were changed and no new training subset was created.
+The independent 374-image test split (785 annotations)
+remained reserved.
+
+### Dataset Coverage and Evaluation Conditions
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoint | Day 11 CPU pilot best.pt |
+| Dataset split | Original validation |
+| Images | 810 |
+| Ground truths | 1744 |
+| Input size | 320 pixels |
+| Device | CPU |
+| Confidence thresholds | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50 |
+| Minimum inference confidence | 0.01 |
+| Correct-match IoU | 0.50 |
+| Lower localization diagnostic IoU | 0.10 |
+| NMS IoU | 0.70 |
+| Maximum detections per image | 300 |
+| Full sweep elapsed time | 79.57 seconds |
+| New training | None |
+| Day 14 baseline check | Match |
+
+The same Day 14 class-aware, one-to-one diagnostic matcher
+was reused. A single CPU inference pass for each validation
+image was performed at the lowest confidence threshold (0.01).
+Retained post-NMS predictions were filtered at each higher
+confidence setting and matched again to the ground truths.
+
+The 0.25 threshold reproduced Day 14's prediction, TP, FP
+and FN counts, confirming the saved baseline consistency
+check for these settings.
+
+Pooled precision = TP / (TP + FP).
+
+Pooled recall = TP / (TP + FN).
+
+Pooled F1 = 2TP / (2TP + FP + FN).
+
+Pooled weak-class recall = correctly matched dents,
+scratches and cracks divided by their combined 1406
+validation annotations. Zero denominators are represented
+as zero by convention.
+
+All metrics in this experiment are fixed-threshold
+diagnostics; they are not official AP or mAP. The NMS and
+maximum-detection settings can limit the available
+low-confidence predictions. The experiment did not
+re-run inference independently at each higher threshold.
+
+### Class-wise Recall at Each Confidence Threshold
+
+| Damage category | Ground truths | 0.01 | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.35 | 0.50 |
+|-----------------|---------------|------|------|------|------|------|------|------|------|
+| Dent | 501 | 40.72% | 10.78% | 3.99% | 1.60% | 0.60% | 0.20% | 0.20% | 0.20% |
+| Scratch | 728 | 20.88% | 2.61% | 0.41% | 0.14% | 0.14% | 0.14% | 0.14% | 0.14% |
+| Crack | 177 | 1.13% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| Glass shatter | 135 | 98.52% | 95.56% | 94.81% | 93.33% | 92.59% | 92.59% | 91.11% | 90.37% |
+| Lamp broken | 141 | 67.38% | 43.26% | 28.37% | 22.70% | 18.44% | 14.89% | 12.06% | 8.51% |
+| Tire flat | 62 | 87.10% | 80.65% | 79.03% | 77.42% | 77.42% | 75.81% | 74.19% | 72.58% |
+
+### Weak-Class Annotation Coverage
+
+Dent (501), scratch (728) and crack (177) account for
+1406 of 1744 validation annotations (80.62%).
+
+| Confidence | Correct weak-class matches | Pooled weak-class recall |
+|------------|----------------------------|--------------------------|
+| 0.01 | 358 / 1406 | 25.46% |
+| 0.05 | 73 / 1406 | 5.19% |
+| 0.10 | 23 / 1406 | 1.64% |
+| 0.15 | 9 / 1406 | 0.64% |
+| 0.20 | 4 / 1406 | 0.28% |
+| 0.25 | 2 / 1406 | 0.14% |
+| 0.35 | 2 / 1406 | 0.14% |
+| 0.50 | 2 / 1406 | 0.14% |
+
+### Findings
+
+- At 0.01, overall recall was highest among the tested settings
+  (36.70%), but precision was only 3.20%, with 19388 false
+  positives.
+- Dent and scratch recall were 40.72% and 20.88% at 0.01,
+  respectively. At 0.50 they fell to 0.20% and 0.14%.
+- Only 2 of 177 crack annotations were matched even at
+  0.01; no crack annotations were correctly matched at
+  any tested threshold from 0.05 onward.
+- At 0.50, glass shatter recall was 90.37% and tire flat
+  recall was 72.58%; this does not imply high precision
+  or overall accuracy for those classes.
+- At 0.50, only 2 of 1406 combined weak-class annotations
+  were correctly matched.
+- Threshold tuning alone is insufficient to resolve the
+  weak-class detection failures. Training coverage, model
+  feature learning and small/thin damage detection need
+  further investigation.
+
+The best tested pooled F1 was 16.62% at confidence 0.50.
+This is an experimental validation operating point, not a
+globally optimal threshold or production deployment setting.
+Higher thresholds above 0.50 were not tested. The selected
+checkpoint has not changed, and no new mAP result was
+established. Independent test evaluation remains pending.
+
+### Dataset-Linked Reports and Visualizations
+
+```text
+data/processed/evaluation/day15_confidence/
+    confidence_threshold_summary.csv
+    per_class_confidence_summary.csv
+    confidence_experiment_settings.json
+    charts/
+        confidence_threshold_metrics.png
+        confidence_detection_counts.png
+        confidence_precision_recall_tradeoff.png
+        confidence_weak_class_recall.png
+        confidence_class_recall_heatmap.png
+```
+
+The visualization script reads the saved CSV and JSON
+reports, checks that per-class and overall totals reconcile,
+recalculates diagnostic percentages and saves five charts.
+It does not execute model inference or training.
+
+For the full operating-point count and metric comparison,
+see docs/model.md and README.MD.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -1187,6 +1321,9 @@ matching method and limitations, see docs/model.md.
   remains pending.
 - Current experimental detection performance is
   insufficient for reliable real-world inspection.
+- Day 15 found extremely low recall of dent, scratch and
+  crack at the higher tested confidence settings. Threshold
+  tuning cannot replace improved feature learning.
 
 ---
 
@@ -1242,13 +1379,17 @@ The original dataset remains unchanged.
 - Class-wise detection failure analysis completed.
 - Eighteen diagnostic error example images generated.
 - Five statistical error visualization charts generated.
+- Eight confidence thresholds evaluated on the full validation split.
+- Day 14 baseline consistency check matched.
+- Per-class confidence and pooled weak-class recall reports generated.
+- Five confidence visualization charts generated.
 
 ---
 
 ## Next Development Stage
 
 - Investigate small damage detection improvements.
-- Investigate confidence threshold effects on missed detections.
+- Use confidence diagnostics to guide small-damage training experiments.
 - Investigate suitable data augmentation strategies.
 - Evaluate higher-resolution training configurations.
 - Improve detection of dents, scratches and cracks.
@@ -1261,4 +1402,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 14 / 90**
+**Development Stage: Day 15 / 90**

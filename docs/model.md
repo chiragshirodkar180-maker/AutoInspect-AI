@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 14 / 90
-- Development history: Day 1 to Day 14
+- Development stage: Day 15 / 90
+- Development history: Day 1 to Day 15
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 14.
+describes the current state through Day 15.
 
 ## Day 1 - Development Environment Setup
 
@@ -1003,7 +1003,198 @@ reserved until final evaluation.
 
 ---
 
-## Current Project Model Status - Day 14
+## Day 15 - Confidence Threshold Evaluation and Visualization
+
+### Objectives
+
+- Identify the precision-recall trade-off at different confidence thresholds.
+- Compare pooled diagnostic F1 and weak-class recall.
+- Determine whether lower-confidence predictions recover missed damage.
+- Preserve the validation split, checkpoint and matching configuration.
+
+### Evaluation Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoint | Day 11 CPU pilot best.pt |
+| Dataset split | Original validation |
+| Images | 810 |
+| Ground truths | 1744 |
+| Input size | 320 pixels |
+| Device | CPU |
+| Confidence thresholds | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50 |
+| Minimum inference confidence | 0.01 |
+| Correct-match IoU | 0.50 |
+| Lower localization diagnostic IoU | 0.10 |
+| NMS IoU | 0.70 |
+| Maximum detections per image | 300 |
+| Full sweep elapsed time | 79.57 seconds |
+| New training | None |
+| Day 14 baseline check | Match |
+
+The unchanged checkpoint is stored at:
+
+```text
+data/processed/training/cpu_pilot/weights/best.pt
+```
+
+### Diagnostic Method
+
+The same Day 14 class-aware, one-to-one diagnostic matcher
+was reused. A single CPU inference pass for each validation
+image was performed at the lowest confidence threshold (0.01).
+Retained post-NMS predictions were filtered at each higher
+confidence setting and matched again to the ground truths.
+
+The 0.25 threshold reproduced Day 14's prediction, TP, FP
+and FN counts, confirming the saved baseline consistency
+check for these settings.
+
+Pooled precision = TP / (TP + FP).
+
+Pooled recall = TP / (TP + FN).
+
+Pooled F1 = 2TP / (2TP + FP + FN).
+
+Pooled weak-class recall = correctly matched dents,
+scratches and cracks divided by their combined 1406
+validation annotations. Zero denominators are represented
+as zero by convention.
+
+All metrics in this experiment are fixed-threshold
+diagnostics; they are not official AP or mAP. The NMS and
+maximum-detection settings can limit the available
+low-confidence predictions. The experiment did not
+re-run inference independently at each higher threshold.
+
+### Complete Threshold Sweep
+
+| Confidence | Predictions | TP | FP | FN | Precision | Recall | Pooled F1 |
+|------------|-------------|----|----|----|-----------|--------|-----------|
+| 0.01 | 20028 | 640 | 19388 | 1104 | 3.20% | 36.70% | 5.88% |
+| 0.05 | 3062 | 313 | 2749 | 1431 | 10.22% | 17.95% | 13.03% |
+| 0.10 | 1461 | 240 | 1221 | 1504 | 16.43% | 13.76% | 14.98% |
+| 0.15 | 1001 | 215 | 786 | 1529 | 21.48% | 12.33% | 15.66% |
+| 0.20 | 804 | 203 | 601 | 1541 | 25.25% | 11.64% | 15.93% |
+| 0.25 | 684 | 195 | 489 | 1549 | 28.51% | 11.18% | 16.06% |
+| 0.35 | 544 | 188 | 356 | 1556 | 34.56% | 10.78% | 16.43% |
+| 0.50 | 434 | 181 | 253 | 1563 | 41.71% | 10.38% | 16.62% |
+
+### Baseline and Best Tested Threshold Comparison
+
+| Metric | Day 14 baseline (0.25) | Best tested pooled F1 (0.50) |
+|--------|------------------------|-------------------------------|
+| Predictions | 684 | 434 |
+| True positives | 195 | 181 |
+| False positives | 489 | 253 |
+| False negatives | 1549 | 1563 |
+| Precision | 28.51% | 41.71% |
+| Recall | 11.18% | 10.38% |
+| Pooled F1 | 16.06% | 16.62% |
+| Pooled weak-class recall | 0.14% | 0.14% |
+
+Moving from 0.25 to 0.50 reduced false positives by 236
+(48.26%) and increased precision by 13.20 percentage points.
+It also removed 14 true-positive detections, increased false
+negatives by 14 and reduced recall by 0.80 percentage points.
+Pooled F1 increased by 0.56 percentage points.
+
+### Per-Class Recall Across Thresholds
+
+| Damage category | Ground truths | 0.01 | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.35 | 0.50 |
+|-----------------|---------------|------|------|------|------|------|------|------|------|
+| Dent | 501 | 40.72% | 10.78% | 3.99% | 1.60% | 0.60% | 0.20% | 0.20% | 0.20% |
+| Scratch | 728 | 20.88% | 2.61% | 0.41% | 0.14% | 0.14% | 0.14% | 0.14% | 0.14% |
+| Crack | 177 | 1.13% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| Glass shatter | 135 | 98.52% | 95.56% | 94.81% | 93.33% | 92.59% | 92.59% | 91.11% | 90.37% |
+| Lamp broken | 141 | 67.38% | 43.26% | 28.37% | 22.70% | 18.44% | 14.89% | 12.06% | 8.51% |
+| Tire flat | 62 | 87.10% | 80.65% | 79.03% | 77.42% | 77.42% | 75.81% | 74.19% | 72.58% |
+
+### Pooled Weak-Class Recall
+
+| Confidence | Correct weak-class matches | Pooled weak-class recall |
+|------------|----------------------------|--------------------------|
+| 0.01 | 358 / 1406 | 25.46% |
+| 0.05 | 73 / 1406 | 5.19% |
+| 0.10 | 23 / 1406 | 1.64% |
+| 0.15 | 9 / 1406 | 0.64% |
+| 0.20 | 4 / 1406 | 0.28% |
+| 0.25 | 2 / 1406 | 0.14% |
+| 0.35 | 2 / 1406 | 0.14% |
+| 0.50 | 2 / 1406 | 0.14% |
+
+### Findings and Model Selection
+
+- At 0.01, overall recall was highest among the tested settings
+  (36.70%), but precision was only 3.20%, with 19388 false
+  positives.
+- Dent and scratch recall were 40.72% and 20.88% at 0.01,
+  respectively. At 0.50 they fell to 0.20% and 0.14%.
+- Only 2 of 177 crack annotations were matched even at
+  0.01; no crack annotations were correctly matched at
+  any tested threshold from 0.05 onward.
+- At 0.50, glass shatter recall was 90.37% and tire flat
+  recall was 72.58%; this does not imply high precision
+  or overall accuracy for those classes.
+- At 0.50, only 2 of 1406 combined weak-class annotations
+  were correctly matched.
+- Threshold tuning alone is insufficient to resolve the
+  weak-class detection failures. Training coverage, model
+  feature learning and small/thin damage detection need
+  further investigation.
+
+The best tested pooled F1 was 16.62% at confidence 0.50.
+This is an experimental validation operating point, not a
+globally optimal threshold or production deployment setting.
+Higher thresholds above 0.50 were not tested. The selected
+checkpoint has not changed, and no new mAP result was
+established. Independent test evaluation remains pending.
+
+The Day 11 CPU pilot checkpoint at 320 pixels remains
+the best experimental checkpoint by the earlier controlled
+validation mAP50-95 comparison (22.86%).
+
+### Implemented Scripts and Reproduction Commands
+
+- scripts/evaluate_confidence_thresholds.py
+- scripts/visualize_confidence_thresholds.py
+
+```powershell
+python scripts/evaluate_confidence_thresholds.py --limit 10
+python scripts/evaluate_confidence_thresholds.py
+python scripts/visualize_confidence_thresholds.py
+```
+
+The first command is an optional ten-image smoke check.
+The second evaluates the full original validation split;
+the third visualizes the saved full-run reports. Existing
+evaluation run directories are preserved. Repeated runs
+create timestamped directories; pass --run-dir to the
+visualization script to select the actual run directory.
+
+### Generated Reports and Visualizations
+
+```text
+data/processed/evaluation/day15_confidence/
+    confidence_threshold_summary.csv
+    per_class_confidence_summary.csv
+    confidence_experiment_settings.json
+    charts/
+        confidence_threshold_metrics.png
+        confidence_detection_counts.png
+        confidence_precision_recall_tradeoff.png
+        confidence_weak_class_recall.png
+        confidence_class_recall_heatmap.png
+```
+
+The visualization script reads the saved CSV and JSON
+reports, checks that per-class and overall totals reconcile,
+recalculates diagnostic percentages and saves five charts.
+It does not execute model inference or training.
+
+---
+
+## Current Project Model Status - Day 15
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -1022,6 +1213,11 @@ reserved until final evaluation.
 - Class-wise detection error analysis completed.
 - Eighteen annotated diagnostic examples generated.
 - Five statistical error visualization charts generated.
+- Controlled eight-threshold confidence sweep completed.
+- Day 14 baseline consistency check matched.
+- Per-class recall and weak-class recall analyzed.
+- Five confidence threshold charts generated.
+- Best tested pooled-F1 operating point identified (0.50).
 - Best experimental checkpoint and evaluated
   resolution identified.
 - Full-dataset training pending.
@@ -1034,6 +1230,10 @@ reserved until final evaluation.
 - Recall remains low and several classes have
   very low AP50-95.
 - Cracks, scratches and dents require improvement.
+- At the best tested confidence threshold, pooled recall
+  is 10.38%, pooled F1 is 16.62%, and weak-class recall is
+  only 0.14%. These are not mAP metrics.
+- Thresholds above 0.50 remain untested.
 - Experimental training used limited subsets
   and very few epochs.
 - Higher-resolution training has not yet
@@ -1047,8 +1247,9 @@ reserved until final evaluation.
 
 ## Next Development Stage
 
-- Investigate confidence thresholds with controlled evaluation.
-- Examine whether weak-class detections are suppressed or absent.
+- Use confidence sensitivity findings to guide controlled
+  small-damage training experiments.
+- Investigate additional operating points where useful.
 - Investigate small and thin damage detection.
 - Evaluate suitable augmentation strategies.
 - Prepare controlled higher-resolution training.
@@ -1078,4 +1279,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 14 / 90**
+**Development Stage: Day 15 / 90**

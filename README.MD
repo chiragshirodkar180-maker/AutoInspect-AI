@@ -24,7 +24,7 @@ and the final inspection application are planned features.
 
 ## Project Status
 
-**Under Development - Day 14 of 90 Completed**
+**Under Development - Day 15 of 90 Completed**
 
 | Milestone | Status |
 |-----------|--------|
@@ -39,6 +39,7 @@ and the final inspection application are planned features.
 | Bounding box size and resolution analysis | Completed |
 | Fixed-threshold detection error analysis | Completed |
 | Class-wise error visualization | Completed |
+| Confidence threshold sweep and visualization | Completed |
 | Full-dataset training | Pending |
 | Independent test-set evaluation | Pending |
 | Damage severity and service recommendation | Planned |
@@ -145,6 +146,8 @@ AutoInspectAI/
         evaluate_input_resolution.py
         analyze_detection_errors.py
         visualize_detection_errors.py
+        evaluate_confidence_thresholds.py
+        visualize_confidence_thresholds.py
     tests/
     main.py
     requirements.txt
@@ -201,6 +204,9 @@ that the API, dashboard or database is already implemented.
 - Overall, class-wise, per-image and event-level error reports.
 - Annotated detection failure examples.
 - Statistical visualization of precision, recall and detection errors.
+- Controlled confidence threshold evaluation across eight settings.
+- Pooled F1 and weak-class recall comparison.
+- Confidence threshold visualization and validation operating-point selection.
 
 ## Dataset Information
 
@@ -426,6 +432,23 @@ The independent test split remained reserved.
 The diagnostic run completed in 73.84 seconds on CPU.
 No new model training was performed, and the independent
 test dataset remained reserved.
+
+### Day 15 - Confidence Threshold Evaluation and Visualization
+
+- Implemented evaluate_confidence_thresholds.py.
+- Reused the Day 14 diagnostic matching method.
+- Evaluated 810 validation images and 1744 annotations at eight confidence thresholds.
+- Verified that confidence 0.25 reproduced the Day 14 baseline counts.
+- Compared pooled precision, recall, F1 and detection counts.
+- Investigated recall for all six damage categories, especially dents, scratches and cracks.
+- Identified confidence 0.50 as the best tested pooled-F1 operating point (16.62%).
+- Generated two CSV summaries and one experiment configuration JSON.
+- Implemented visualize_confidence_thresholds.py and generated five statistical charts.
+- Confirmed that threshold adjustment alone does not resolve the weak-class detection problem.
+
+The sweep took 79.57 seconds on CPU. No model weights or
+dataset annotations were changed. The test split remained
+reserved.
 
 ## Annotation Visualization Results (Day 8)
 
@@ -821,6 +844,145 @@ It does not perform inference or update model weights.
 The selected experimental checkpoint remains the Day 11
 CPU pilot model. No new checkpoint was created on Day 14.
 
+## Day 15 - Confidence Threshold Evaluation Results
+
+### Evaluation Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoint | Day 11 CPU pilot best.pt |
+| Dataset split | Original validation |
+| Images | 810 |
+| Ground truths | 1744 |
+| Input size | 320 pixels |
+| Device | CPU |
+| Confidence thresholds | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50 |
+| Minimum inference confidence | 0.01 |
+| Correct-match IoU | 0.50 |
+| Lower localization diagnostic IoU | 0.10 |
+| NMS IoU | 0.70 |
+| Maximum detections per image | 300 |
+| Full sweep elapsed time | 79.57 seconds |
+| New training | None |
+| Day 14 baseline check | Match |
+
+The same Day 14 class-aware, one-to-one diagnostic matcher
+was reused. A single CPU inference pass for each validation
+image was performed at the lowest confidence threshold (0.01).
+Retained post-NMS predictions were filtered at each higher
+confidence setting and matched again to the ground truths.
+
+The 0.25 threshold reproduced Day 14's prediction, TP, FP
+and FN counts, confirming the saved baseline consistency
+check for these settings.
+
+Pooled precision = TP / (TP + FP).
+
+Pooled recall = TP / (TP + FN).
+
+Pooled F1 = 2TP / (2TP + FP + FN).
+
+Pooled weak-class recall = correctly matched dents,
+scratches and cracks divided by their combined 1406
+validation annotations. Zero denominators are represented
+as zero by convention.
+
+All metrics in this experiment are fixed-threshold
+diagnostics; they are not official AP or mAP. The NMS and
+maximum-detection settings can limit the available
+low-confidence predictions. The experiment did not
+re-run inference independently at each higher threshold.
+
+### Overall Results
+
+| Confidence | Predictions | TP | FP | FN | Precision | Recall | Pooled F1 |
+|------------|-------------|----|----|----|-----------|--------|-----------|
+| 0.01 | 20028 | 640 | 19388 | 1104 | 3.20% | 36.70% | 5.88% |
+| 0.05 | 3062 | 313 | 2749 | 1431 | 10.22% | 17.95% | 13.03% |
+| 0.10 | 1461 | 240 | 1221 | 1504 | 16.43% | 13.76% | 14.98% |
+| 0.15 | 1001 | 215 | 786 | 1529 | 21.48% | 12.33% | 15.66% |
+| 0.20 | 804 | 203 | 601 | 1541 | 25.25% | 11.64% | 15.93% |
+| 0.25 | 684 | 195 | 489 | 1549 | 28.51% | 11.18% | 16.06% |
+| 0.35 | 544 | 188 | 356 | 1556 | 34.56% | 10.78% | 16.43% |
+| 0.50 | 434 | 181 | 253 | 1563 | 41.71% | 10.38% | 16.62% |
+
+### Baseline and Best Tested Threshold Comparison
+
+| Metric | Day 14 baseline (0.25) | Best tested pooled F1 (0.50) |
+|--------|------------------------|-------------------------------|
+| Predictions | 684 | 434 |
+| True positives | 195 | 181 |
+| False positives | 489 | 253 |
+| False negatives | 1549 | 1563 |
+| Precision | 28.51% | 41.71% |
+| Recall | 11.18% | 10.38% |
+| Pooled F1 | 16.06% | 16.62% |
+| Pooled weak-class recall | 0.14% | 0.14% |
+
+Moving from 0.25 to 0.50 reduced false positives by 236
+(48.26%) and increased precision by 13.20 percentage points.
+It also removed 14 true-positive detections, increased false
+negatives by 14 and reduced recall by 0.80 percentage points.
+Pooled F1 increased by 0.56 percentage points.
+
+### Per-Class Recall
+
+| Damage category | Ground truths | 0.01 | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.35 | 0.50 |
+|-----------------|---------------|------|------|------|------|------|------|------|------|
+| Dent | 501 | 40.72% | 10.78% | 3.99% | 1.60% | 0.60% | 0.20% | 0.20% | 0.20% |
+| Scratch | 728 | 20.88% | 2.61% | 0.41% | 0.14% | 0.14% | 0.14% | 0.14% | 0.14% |
+| Crack | 177 | 1.13% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| Glass shatter | 135 | 98.52% | 95.56% | 94.81% | 93.33% | 92.59% | 92.59% | 91.11% | 90.37% |
+| Lamp broken | 141 | 67.38% | 43.26% | 28.37% | 22.70% | 18.44% | 14.89% | 12.06% | 8.51% |
+| Tire flat | 62 | 87.10% | 80.65% | 79.03% | 77.42% | 77.42% | 75.81% | 74.19% | 72.58% |
+
+### Findings and Limitations
+
+- At 0.01, overall recall was highest among the tested settings
+  (36.70%), but precision was only 3.20%, with 19388 false
+  positives.
+- Dent and scratch recall were 40.72% and 20.88% at 0.01,
+  respectively. At 0.50 they fell to 0.20% and 0.14%.
+- Only 2 of 177 crack annotations were matched even at
+  0.01; no crack annotations were correctly matched at
+  any tested threshold from 0.05 onward.
+- At 0.50, glass shatter recall was 90.37% and tire flat
+  recall was 72.58%; this does not imply high precision
+  or overall accuracy for those classes.
+- At 0.50, only 2 of 1406 combined weak-class annotations
+  were correctly matched.
+- Threshold tuning alone is insufficient to resolve the
+  weak-class detection failures. Training coverage, model
+  feature learning and small/thin damage detection need
+  further investigation.
+
+The best tested pooled F1 was 16.62% at confidence 0.50.
+This is an experimental validation operating point, not a
+globally optimal threshold or production deployment setting.
+Higher thresholds above 0.50 were not tested. The selected
+checkpoint has not changed, and no new mAP result was
+established. Independent test evaluation remains pending.
+
+### Generated Reports and Charts
+
+```text
+data/processed/evaluation/day15_confidence/
+    confidence_threshold_summary.csv
+    per_class_confidence_summary.csv
+    confidence_experiment_settings.json
+    charts/
+        confidence_threshold_metrics.png
+        confidence_detection_counts.png
+        confidence_precision_recall_tradeoff.png
+        confidence_weak_class_recall.png
+        confidence_class_recall_heatmap.png
+```
+
+The visualization script reads the saved CSV and JSON
+reports, checks that per-class and overall totals reconcile,
+recalculates diagnostic percentages and saves five charts.
+It does not execute model inference or training.
+
 ## Current Experimental Model
 
 | Property | Selected Value |
@@ -843,7 +1005,9 @@ data/processed/training/cpu_pilot/weights/best.pt
 ```
 
 This checkpoint is retained for further experiments,
-not for reliable real-world damage inspection.
+not for reliable real-world damage inspection. Day 15 selected
+0.50 as the best tested diagnostic threshold by pooled F1,
+not as a production recommendation.
 
 ## Evaluation Metrics
 
@@ -855,6 +1019,7 @@ not for reliable real-world damage inspection.
 | mAP50 | Mean AP across categories at IoU 0.50 |
 | mAP50-95 | Mean AP over categories and IoU thresholds from 0.50 to 0.95 |
 | Inference time | Model forward-pass duration per image |
+| Pooled F1 | Harmonic mean of pooled precision and recall at a fixed operating point |
 
 IoU (Intersection over Union) measures the overlap
 between a predicted bounding box and a ground truth
@@ -887,6 +1052,8 @@ combined localization and classification performance.
 | evaluate_input_resolution.py | Evaluate one checkpoint at several input sizes |
 | analyze_detection_errors.py | Match detections to annotations and report diagnostic errors |
 | visualize_detection_errors.py | Generate statistical charts from saved error reports |
+| evaluate_confidence_thresholds.py | Compare fixed-confidence operating points on validation data |
+| visualize_confidence_thresholds.py | Generate five confidence diagnostic charts |
 
 ## Installation
 
@@ -1073,6 +1240,21 @@ Existing run directories are preserved; repeated analysis
 runs create timestamped directories. To visualize a
 specific run, pass --run-dir with its actual path.
 
+### Day 15 - Confidence Threshold Evaluation and Visualization
+
+```powershell
+python scripts/evaluate_confidence_thresholds.py --limit 10
+python scripts/evaluate_confidence_thresholds.py
+python scripts/visualize_confidence_thresholds.py
+```
+
+The first command is an optional ten-image smoke check.
+The second evaluates the full original validation split;
+the third visualizes the saved full-run reports. Existing
+evaluation run directories are preserved. Repeated runs
+create timestamped directories; pass --run-dir to the
+visualization script to select the actual run directory.
+
 ### Generated Reports
 
 ```text
@@ -1096,6 +1278,11 @@ data/processed/evaluation/
         detection_errors.csv
         error_examples/
         charts/
+    day15_confidence/
+        confidence_threshold_summary.csv
+        per_class_confidence_summary.csv
+        confidence_experiment_settings.json
+        charts/
 ```
 
 Generated training outputs include model weights,
@@ -1106,12 +1293,13 @@ The generated files are retained locally.
 
 ## Project Documentation
 
-- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box analysis from Day 1 to Day 14.
+- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box analysis from Day 1 to Day 15.
 - [Model Documentation](docs/model.md) - Complete model development history, experimental training, evaluation and current limitations.
 
 ## Upcoming Features
 
-- Controlled confidence-threshold experiments.
+- Controlled small-damage training and evaluation experiments.
+- Further operating-point investigation where useful.
 - Further investigation of weak-class predictions.
 - Small and thin damage detection improvement.
 - Controlled data augmentation experiments.
@@ -1141,6 +1329,9 @@ The generated files are retained locally.
   and matching IoU 0.50.
 - The model overpredicts glass shatter and tire flat
   at the selected diagnostic thresholds.
+- Day 15 threshold tuning reduced false positives but still
+  achieved only 10.38% recall and 16.62% pooled F1 at the
+  best tested operating point.
 - Higher-resolution training is not yet evaluated.
 - Full-dataset training and independent test evaluation
   remain pending.
@@ -1186,7 +1377,7 @@ https://www.ultralytics.com/license
 
 ---
 
-**AutoInspect AI - Day 14 / 90**
+**AutoInspect AI - Day 15 / 90**
 
 Developed by Chirag Shirodkar as an ongoing computer
 science capstone project.
