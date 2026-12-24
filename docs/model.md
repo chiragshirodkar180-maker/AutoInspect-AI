@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 15 / 90
-- Development history: Day 1 to Day 15
+- Development stage: Day 16 / 90
+- Development history: Day 1 to Day 16
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 15.
+describes the current state through Day 16.
 
 ## Day 1 - Development Environment Setup
 
@@ -1194,7 +1194,235 @@ It does not execute model inference or training.
 
 ---
 
-## Current Project Model Status - Day 15
+## Day 16 - Higher-Resolution Training and Controlled Evaluation
+
+### Objectives
+
+- Investigate whether training at 480 pixels improves detection.
+- Separate training image size from evaluation image size.
+- Measure the effect on weak damage classes and CPU runtime.
+- Preserve the original data and all previous model checkpoints.
+
+### Completed Tasks
+
+- Added cpu_pilot_480 to configs/training.yaml without removing
+  the CPU pilot, class-aware or GPU training profiles.
+- Validated the configuration and completed three CPU training epochs.
+- Compared the saved args.yaml files; only imgsz, name and
+  save_dir differed between Day 11 and Day 16.
+- Verified the new best.pt and last.pt files.
+- Implemented compare_training_resolutions.py and evaluated both
+  checkpoints at both 320 and 480 pixels.
+- Confirmed 810 validation images, 1744 annotations and six classes.
+- Generated four overall results, 24 per-class rows and 22
+  training-effect rows.
+- Generated all five statistical charts with
+  visualize_training_resolutions.py.
+
+### Training Configuration
+
+| Parameter | Day 11 | Day 16 |
+|-----------|--------|--------|
+| Training profile | cpu_pilot | cpu_pilot_480 |
+| Starting model | yolo11n.pt | yolo11n.pt |
+| Training fraction | 0.10 | 0.10 |
+| Validation split | Original 810 images | Original 810 images |
+| Epochs | 3 | 3 |
+| Image size | 320 | 480 |
+| Batch size | 2 | 2 |
+| Device | CPU | CPU |
+| Seed | 42 | 42 |
+| Workers | 0 | 0 |
+| AMP | False | False |
+| Mosaic | 0.0 | 0.0 |
+| Patience | 5 | 5 |
+| Training pipeline time | 560.34 s | 1059.30 s |
+
+Both experiments started from the original pretrained
+YOLO11n file, not from a resumed Day 11 checkpoint.
+Higher-resolution training took about 17 minutes 39 seconds
+on CPU, compared with 9 minutes 20 seconds for Day 11.
+
+### Day 16 Epoch-wise Training Results
+
+| Epoch | Precision | Recall | mAP50 | mAP50-95 |
+|-------|-----------|--------|-------|----------|
+| 1 | 48.04% | 17.47% | 18.02% | 14.03% |
+| 2 | 69.51% | 23.85% | 28.01% | 21.75% |
+| 3 | 91.66% | 23.02% | 30.02% | 23.56% |
+
+These are the training results.csv values. Final checkpoint
+validation and separate controlled evaluations can differ
+from the per-epoch metrics.
+
+Training output:
+
+```text
+data/processed/training/cpu_pilot_480/
+    weights/
+        best.pt
+        last.pt
+    args.yaml
+    results.csv
+```
+
+### Controlled 2 x 2 Checkpoint Evaluation
+
+| Setting | Value |
+|---------|-------|
+| Split | val |
+| Validation images | 810 |
+| Ground truth annotations | 1744 |
+| Device / batch / workers | CPU / 2 / 0 |
+| Evaluation image sizes | 320, 480 |
+| Confidence filter | 0.001 |
+| NMS IoU | 0.70 |
+| Maximum detections | 300 |
+| Rectangular validation | True |
+| Test-time augmentation | False |
+| Evaluation plots / JSON export | False / False |
+| Total comparison time | 347.12 seconds |
+
+Each trained checkpoint was evaluated under the same
+validation settings at both sizes. The comparison verifies
+class IDs and counts, original dataset paths, saved training
+arguments and checkpoint paths; it records checkpoint
+SHA-256 hashes and software versions in the experiment JSON.
+The NMS IoU setting is distinct from the IoU thresholds
+used to calculate AP and mAP.
+
+### Overall Comparison
+
+| Checkpoint | Train (px) | Eval (px) | Precision | Recall | mAP50 | mAP50-95 | Weak mean AP50-95 | Inference (ms/image) |
+|------------|------------|-----------|-----------|--------|-------|----------|-------------------|----------------------|
+| Day 11 | 320 | 320 | 65.13% | 23.40% | 28.16% | 22.86% | 0.5207% | 47.25 |
+| Day 11 | 320 | 480 | 82.66% | 25.10% | 27.83% | 21.24% | 0.3031% | 79.94 |
+| Day 16 | 480 | 320 | 66.19% | 24.70% | 29.54% | 23.34% | 1.0561% | 45.80 |
+| Day 16 | 480 | 480 | 91.30% | 23.70% | 29.83% | 23.55% | 0.6948% | 77.27 |
+
+The inference column is the model forward-pass time
+reported by Ultralytics during this controlled comparison.
+
+### Per-Class AP50-95
+
+Column labels indicate checkpoint day / evaluation size.
+
+| Category | D11 / 320 | D11 / 480 | D16 / 320 | D16 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 0.882418% | 0.600269% | 2.343062% | 1.483206% |
+| Scratch | 0.672707% | 0.304728% | 0.775180% | 0.580226% |
+| Crack | 0.006960% | 0.004228% | 0.050050% | 0.021012% |
+| Glass shatter | 66.775804% | 57.097116% | 66.418036% | 61.874213% |
+| Lamp broken | 15.740277% | 14.281016% | 13.215916% | 17.286699% |
+| Tire flat | 53.098661% | 55.147405% | 57.216308% | 60.065320% |
+
+### Per-Class AP50
+
+| Category | D11 / 320 | D11 / 480 | D16 / 320 | D16 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 2.850227% | 1.773983% | 5.602435% | 4.511501% |
+| Scratch | 1.704639% | 1.153360% | 2.302316% | 1.701635% |
+| Crack | 0.018454% | 0.014373% | 0.123077% | 0.066997% |
+| Glass shatter | 77.956895% | 75.410955% | 77.565239% | 72.995638% |
+| Lamp broken | 23.130147% | 21.405914% | 21.512836% | 26.421754% |
+| Tire flat | 63.322925% | 67.230914% | 70.126078% | 73.257006% |
+
+### Effects of Higher-Resolution Training
+
+Day 16 minus Day 11 at the same evaluation resolution;
+all entries are percentage-point changes.
+
+| Category / metric | At 320px eval (pp) | At 480px eval (pp) |
+|-------------------|--------------------|--------------------|
+| Dent AP50-95 | +1.4606 | +0.8829 |
+| Scratch AP50-95 | +0.1025 | +0.2755 |
+| Crack AP50-95 | +0.0431 | +0.0168 |
+| Glass shatter AP50-95 | -0.3578 | +4.7771 |
+| Lamp broken AP50-95 | -2.5244 | +3.0057 |
+| Tire flat AP50-95 | +4.1176 | +4.9179 |
+| Weak-class mean AP50-95 | +0.5354 | +0.3917 |
+| Overall mAP50-95 | +0.4736 | +2.3127 |
+
+### Findings and Model Selection
+
+The higher-resolution-trained Day 16 checkpoint achieved
+higher overall mAP50-95 when both checkpoints were evaluated
+at the same input size: +0.4736 percentage points (pp) at
+320px and +2.3127 pp at 480px.
+
+At 320px, dent, scratch, crack and tire flat AP50-95
+improved, but glass shatter and lamp broken declined.
+At 480px, all six class AP50-95 scores improved relative
+to Day 11 evaluated at 480px.
+
+Weak-class mean AP50-95 is the unweighted mean of dent,
+scratch and crack AP50-95. At 320px it increased from
+0.5207% to 1.0561% (+0.5354 pp, approximately +102.8%
+relative to the low baseline). Absolute AP remains low;
+crack detection is particularly unreliable.
+
+The best overall tested configuration was Day 16 at 480px
+(23.55% validation mAP50-95). The same checkpoint at 320px
+had the highest weak-class mean AP50-95 and the lowest
+measured CPU forward-pass time. The highest recall among
+these four configurations was Day 11 at 480px (25.10%).
+
+Precision and recall are Ultralytics validation metrics,
+not overall accuracy or Day 14-15 pooled fixed-threshold
+precision and recall. Inference times exclude pre- and
+postprocessing; differences at the same evaluation size
+may reflect runtime variability and are not proof of an
+intrinsic architecture speedup.
+
+Only one training run per resolution was compared. The
+recorded settings match except image size and output naming,
+but the experiment does not establish across-seed robustness.
+The 374-image independent test split remains untouched.
+
+
+### Generated Evaluation Reports and Charts
+
+```text
+data/processed/evaluation/day16_training_resolution/
+    checkpoint_resolution_comparison.csv
+    checkpoint_per_class_comparison.csv
+    training_resolution_effect.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        training_resolution_effect.png
+        inference_time_comparison.png
+```
+
+The visualization script reads and validates the existing
+reports, checks metric consistency and generates charts
+without running training or inference.
+
+### Reproduction Commands
+
+```powershell
+python scripts/train_model.py --profile cpu_pilot_480 --dry-run
+python scripts/train_model.py --profile cpu_pilot_480
+python scripts/compare_training_resolutions.py --dry-run
+python scripts/compare_training_resolutions.py
+python scripts/visualize_training_resolutions.py
+```
+
+The comparison dry run verifies the dataset, both
+checkpoints and their saved training arguments.
+The comparison itself performs four validation runs,
+not additional training. Repeated training/evaluation runs
+use new output directories; preserve the original experiment
+folders. The comparison expects the original named checkpoint
+folders. To plot a repeated comparison, specify its actual
+run directory with --run-dir.
+
+---
+
+## Current Project Model Status - Day 16
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -1217,9 +1445,15 @@ It does not execute model inference or training.
 - Day 14 baseline consistency check matched.
 - Per-class recall and weak-class recall analyzed.
 - Five confidence threshold charts generated.
-- Best tested pooled-F1 operating point identified (0.50).
-- Best experimental checkpoint and evaluated
-  resolution identified.
+- Day 15 best tested pooled-F1 operating point identified (0.50)
+  for the Day 11 checkpoint only.
+- Higher-resolution CPU pilot training completed.
+- Four controlled checkpoint-resolution evaluations completed.
+- Five training resolution charts generated and reviewed.
+- Best overall experimental checkpoint: Day 16 at 480px.
+- Best weak-class mean AP and fastest measured inference:
+  Day 16 at 320px.
+- Earlier checkpoints retained for comparison.
 - Full-dataset training pending.
 - Independent reserved-test evaluation pending.
 
@@ -1230,14 +1464,16 @@ It does not execute model inference or training.
 - Recall remains low and several classes have
   very low AP50-95.
 - Cracks, scratches and dents require improvement.
-- At the best tested confidence threshold, pooled recall
-  is 10.38%, pooled F1 is 16.62%, and weak-class recall is
-  only 0.14%. These are not mAP metrics.
+- Day 15 diagnostics on Day 11 found pooled recall of 10.38%,
+  pooled F1 of 16.62%, and weak-class recall of 0.14% at
+  confidence 0.50. These are not mAP metrics or Day 16 results.
+- The new checkpoint requires separate fixed-threshold diagnostics.
 - Thresholds above 0.50 remain untested.
 - Experimental training used limited subsets
   and very few epochs.
-- Higher-resolution training has not yet
-  been evaluated.
+- Higher-resolution training improved mAP but only one
+  run per resolution was compared. Generalization and
+  robustness across seeds remain unverified.
 - CPU hardware limits experiment scale.
 - GPU training configurations are not yet verified.
 - Bounding box detection does not provide
@@ -1252,7 +1488,8 @@ It does not execute model inference or training.
 - Investigate additional operating points where useful.
 - Investigate small and thin damage detection.
 - Evaluate suitable augmentation strategies.
-- Prepare controlled higher-resolution training.
+- Repeat error and confidence analysis on the new checkpoint.
+- Study training coverage, duration and suitable augmentation.
 - Increase training dataset coverage and duration.
 - Compare new checkpoints using common
   validation settings.
@@ -1279,4 +1516,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 15 / 90**
+**Development Stage: Day 16 / 90**

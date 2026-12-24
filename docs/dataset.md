@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 15 / 90
-- Development History: Day 1 to Day 15
+- Development Stage: Day 16 / 90
+- Development History: Day 1 to Day 16
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -1300,6 +1300,114 @@ see docs/model.md and README.MD.
 
 ---
 
+## Day 16 - Dataset Use in Higher-Resolution Training
+
+### Dataset Coverage
+
+The original YOLO-format CarDD dataset was reused for
+the higher-resolution CPU pilot experiment. No new images
+or labels were created, removed or edited.
+
+| Split | Available images | Available annotations | Day 16 use |
+|-------|------------------|-----------------------|------------|
+| Training | 2816 | 6211 | 10% training fraction |
+| Validation | 810 | 1744 | Entire original split |
+| Testing | 374 | 785 | Reserved, not evaluated |
+| Total | 4000 | 8740 | Original dataset retained |
+
+The Day 16 cpu_pilot_480 profile used the original dataset configuration
+data/datasets/yolo/data.yaml, the same 0.10 training
+fraction, random seed 42 and three epochs as Day 11.
+Saved training arguments were checked and differed only
+in image size (320 versus 480) and run/output names.
+No claim of a separately generated 282-image subset is
+made for this profile; the Day 12 balanced subset is distinct.
+
+### Validation Class Counts
+
+| Category | Validation annotations |
+|----------|------------------------|
+| Dent | 501 |
+| Scratch | 728 |
+| Crack | 177 |
+| Glass shatter | 135 |
+| Lamp broken | 141 |
+| Tire flat | 62 |
+| Total | 1744 |
+
+The comparison script verified 810 unique validation
+images, exact image-label stem correspondence, six
+valid YOLO class IDs and the expected class totals.
+All four compared configurations use the same validation
+split. The 374 test images remain reserved.
+
+### Dataset-Based Training Resolution Comparison
+
+| Checkpoint | Train (px) | Eval (px) | Precision | Recall | mAP50 | mAP50-95 | Weak mean AP50-95 | Inference (ms/image) |
+|------------|------------|-----------|-----------|--------|-------|----------|-------------------|----------------------|
+| Day 11 | 320 | 320 | 65.13% | 23.40% | 28.16% | 22.86% | 0.5207% | 47.25 |
+| Day 11 | 320 | 480 | 82.66% | 25.10% | 27.83% | 21.24% | 0.3031% | 79.94 |
+| Day 16 | 480 | 320 | 66.19% | 24.70% | 29.54% | 23.34% | 1.0561% | 45.80 |
+| Day 16 | 480 | 480 | 91.30% | 23.70% | 29.83% | 23.55% | 0.6948% | 77.27 |
+
+The experiment compares 320px-trained and 480px-trained
+YOLO11n checkpoints at two evaluation resolutions.
+Input resizing is performed during training/evaluation;
+the original image files and normalized labels remain
+unchanged. The weak-class metric is the unweighted mean
+AP50-95 for dent, scratch and crack.
+
+### Class-Level Findings
+
+| Category | D11 / 320 | D11 / 480 | D16 / 320 | D16 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 0.882418% | 0.600269% | 2.343062% | 1.483206% |
+| Scratch | 0.672707% | 0.304728% | 0.775180% | 0.580226% |
+| Crack | 0.006960% | 0.004228% | 0.050050% | 0.021012% |
+| Glass shatter | 66.775804% | 57.097116% | 66.418036% | 61.874213% |
+| Lamp broken | 15.740277% | 14.281016% | 13.215916% | 17.286699% |
+| Tire flat | 53.098661% | 55.147405% | 57.216308% | 60.065320% |
+
+Values are AP50-95 percentages, not class accuracy;
+column labels show checkpoint day / evaluation resolution.
+
+At the same 320px evaluation size, weak-class mean AP50-95
+improved by 0.5354 percentage points. At 480px evaluation
+it improved by 0.3917 percentage points. The combination
+of higher-resolution training and 480px evaluation gave the
+highest overall mAP50-95, while 320px evaluation of the new
+checkpoint produced the highest weak-class mean AP.
+
+These results are consistent with a possible benefit
+from higher-resolution training, but weak-class AP
+remains extremely low. The original dataset contains
+small and thin annotations and unequal class distributions;
+the experiment does not isolate every cause of detection
+failure. No independent test evaluation was performed.
+
+### Generated Dataset-Linked Reports
+
+```text
+data/processed/evaluation/day16_training_resolution/
+    checkpoint_resolution_comparison.csv
+    checkpoint_per_class_comparison.csv
+    training_resolution_effect.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        training_resolution_effect.png
+        inference_time_comparison.png
+```
+
+The five charts were generated and visually reviewed.
+For detailed training configuration, per-epoch results
+and model selection, see docs/model.md and README.MD.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -1324,6 +1432,9 @@ see docs/model.md and README.MD.
 - Day 15 found extremely low recall of dent, scratch and
   crack at the higher tested confidence settings. Threshold
   tuning cannot replace improved feature learning.
+- Day 16 improved validation AP in controlled comparisons,
+  but dents, scratches and cracks still have very low AP.
+  Only 10% of the training split and three epochs were used.
 
 ---
 
@@ -1383,6 +1494,12 @@ The original dataset remains unchanged.
 - Day 14 baseline consistency check matched.
 - Per-class confidence and pooled weak-class recall reports generated.
 - Five confidence visualization charts generated.
+- Higher-resolution CPU pilot training completed.
+- Controlled 2 x 2 training/evaluation size comparison completed.
+- Original validation image and annotation counts verified.
+- Four overall results and 24 class-wise AP results generated.
+- Five training resolution charts generated and reviewed.
+- Original dataset and independent test split preserved.
 
 ---
 
@@ -1391,7 +1508,8 @@ The original dataset remains unchanged.
 - Investigate small damage detection improvements.
 - Use confidence diagnostics to guide small-damage training experiments.
 - Investigate suitable data augmentation strategies.
-- Evaluate higher-resolution training configurations.
+- Increase training coverage and duration in controlled experiments.
+- Repeat fixed-threshold diagnostics on the Day 16 checkpoint.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -1402,4 +1520,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 15 / 90**
+**Development Stage: Day 16 / 90**
