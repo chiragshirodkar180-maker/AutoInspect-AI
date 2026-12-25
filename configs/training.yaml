@@ -87,3 +87,16 @@ profiles:
     amp: false
     mosaic: 0.0
     patience: 5
+
+      # Day 18 - Extended Training Duration
+
+  cpu_pilot_480_20pct_6epochs:
+    name: cpu_pilot_480_20pct_6epochs
+    device: cpu
+    epochs: 6
+    imgsz: 480
+    batch: 2
+    fraction: 0.20
+    amp: false
+    mosaic: 0.0
+    patience: 5

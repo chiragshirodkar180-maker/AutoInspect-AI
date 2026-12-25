@@ -24,7 +24,7 @@ and the final inspection application are planned features.
 
 ## Project Status
 
-**Under Development - Day 17 of 90 Completed**
+**Under Development - Day 18 of 90 Completed**
 
 | Milestone | Status |
 |-----------|--------|
@@ -43,17 +43,20 @@ and the final inspection application are planned features.
 | Higher-resolution CPU pilot training | Completed |
 | Controlled 2 x 2 training-resolution comparison and visualization | Completed |
 | Increased-coverage CPU pilot training and controlled comparison | Completed |
+| Extended six-epoch CPU pilot and controlled duration comparison | Completed |
+| Learning curve and loss analysis (seven charts) | Completed |
 | Full-dataset training | Pending |
 | Independent test-set evaluation | Pending |
 | Damage severity and service recommendation | Planned |
 | Final application and inspection reports | Planned |
 
-The current best overall experimental checkpoint is the Day 17
+The current best overall experimental checkpoint is the Day 18
 YOLO11n CPU pilot trained at 480 pixels with 20% coverage
-and evaluated at 480 pixels. It achieved 29.59% validation
-mAP50-95. Evaluating the same checkpoint at 320 pixels
-gave the highest recall and weak-class mean AP in the Day 17
-comparison. These are experimental results, not a production-ready detector.
+for six epochs and evaluated at 480 pixels. It achieved
+33.89% validation mAP50-95 and 42.23% mAP50. Evaluating the
+same checkpoint at 320 pixels yielded the highest recall in
+the Day 18 comparison. These are experimental results, not
+a production-ready detector.
 
 ## Technology Stack
 
@@ -118,6 +121,7 @@ AutoInspectAI/
                 balanced_cpu/
                 cpu_pilot_480/
                 cpu_pilot_480_20pct/
+                cpu_pilot_480_20pct_6epochs/
             analysis/
             evaluation/
         datasets/
@@ -159,6 +163,8 @@ AutoInspectAI/
         visualize_training_resolutions.py
         compare_training_coverage.py
         visualize_training_coverage.py
+        compare_training_duration.py
+        visualize_training_duration.py
     tests/
     main.py
     requirements.txt
@@ -223,6 +229,9 @@ that the API, dashboard or database is already implemented.
 - Class-wise AP, weak-class AP and training-effect visualization.
 - Increased-coverage 20% CPU training profile.
 - Controlled 2 x 2 training-coverage comparison and effect visualization.
+- Extended six-epoch CPU pilot training.
+- Controlled 2 x 2 training-duration comparison.
+- Epoch-wise metric and training/validation loss visualization.
 
 ## Dataset Information
 
@@ -505,6 +514,18 @@ mAP50-95 improved by 6.04 percentage points
 (25.65% relative); all six class AP50-95 values improved.
 Recall increased while precision decreased. Weak damage
 detection remains a major limitation.
+
+### Day 18 - Extended Training Duration
+
+- Added cpu_pilot_480_20pct_6epochs while preserving earlier profiles.
+- Increased planned training from three to six epochs at 480px with 20% coverage.
+- Verified the saved argument differences (epochs, name, save_dir).
+- Completed six CPU epochs in 2531.02 seconds and verified both checkpoints.
+- Compared Day 17 and Day 18 at 320px and 480px on the original validation split.
+- Generated 4 overall, 24 per-class and 22 duration-effect records.
+- Generated seven comparison and learning-curve charts and analyzed losses.
+- Selected Day 18 at 480px (33.89% validation mAP50-95).
+- Preserved all previous checkpoints and the independent test split.
 
 ## Annotation Visualization Results (Day 8)
 
@@ -1019,22 +1040,6 @@ Higher thresholds above 0.50 were not tested. The selected
 checkpoint has not changed, and no new mAP result was
 established. Independent test evaluation remains pending.
 
-### Day 17 - Increased Training Dataset Coverage
-
-```powershell
-python scripts/train_model.py --profile cpu_pilot_480_20pct --dry-run
-python scripts/train_model.py --profile cpu_pilot_480_20pct
-python scripts/compare_training_coverage.py --dry-run
-python scripts/compare_training_coverage.py
-python scripts/visualize_training_coverage.py
-```
-
-Preserve the original named training runs. The comparison
-expects the original Day 16 and Day 17 checkpoint folders.
-Repeated evaluation runs use timestamped directories; pass
-the actual directory to the visualizer using --run-dir.
-No test-set evaluation is performed by these scripts.
-
 ### Generated Reports and Charts
 
 ```text
@@ -1428,8 +1433,8 @@ At 320px, recall reached 36.12%, mAP50-95 was 27.96%,
 and weak-class mean AP50-95 reached 1.7755%; dent AP
 declined relative to Day 16 at this size.
 
-The Day 17 checkpoint at 480px is the best overall
-experimental configuration by validation mAP50-95.
+At the end of Day 17, the checkpoint at 480px was the best
+overall experimental configuration by validation mAP50-95.
 The same checkpoint at 320px has the highest recall
 and weak-class mean AP among the four Day 17 comparisons.
 The Day 16 checkpoint at 320px was marginally fastest
@@ -1487,39 +1492,278 @@ No test-set evaluation is performed by these scripts.
 
 ---
 
+## Day 18 - Extended Training Duration and Learning Curve Analysis
+
+### Objective
+
+Evaluate whether a longer planned training run improves
+vehicle damage detection using the same original dataset
+fraction, initial pretrained weights, training resolution,
+seed and other saved training arguments.
+
+### Completed Tasks
+
+- Added cpu_pilot_480_20pct_6epochs to configs/training.yaml while retaining prior profiles.
+- Completed dry-run configuration verification and six CPU training epochs.
+- Verified that best.pt and last.pt exist.
+- Compared saved args.yaml files; only epochs, name and save_dir differed.
+- Implemented compare_training_duration.py and evaluated the Day 17 and Day 18 best checkpoints at 320px and 480px.
+- Verified 810 validation images, 1744 annotations and all six classes.
+- Generated four overall, 24 per-class and 22 duration-effect records.
+- Implemented visualize_training_duration.py and generated and reviewed seven charts.
+- Analyzed epoch-wise metrics and training/validation losses.
+- Selected Day 18 at 480px by validation mAP50-95.
+- Preserved prior checkpoints and the independent test split.
+
+### Training Configuration
+
+| Parameter | Day 17 | Day 18 |
+|-----------|--------|--------|
+| Training profile | cpu_pilot_480_20pct | cpu_pilot_480_20pct_6epochs |
+| Starting weights | yolo11n.pt | yolo11n.pt |
+| Training fraction | 0.20 | 0.20 |
+| Approximate training images | 563 | 563 |
+| Validation images | 810 | 810 |
+| Planned / completed epochs | 3 / 3 | 6 / 6 |
+| Image size | 480 | 480 |
+| Batch size | 2 | 2 |
+| Device | CPU | CPU |
+| Workers | 0 | 0 |
+| Seed | 42 | 42 |
+| AMP | False | False |
+| Mosaic | 0.0 | 0.0 |
+| Patience | 5 | 5 |
+| Training pipeline time | 1348.66 s | 2531.02 s |
+
+The image count is an approximation from 20% of the
+2816 original training images, not a verified count of the
+actual selected subset. Both runs use the original dataset
+configuration at data/datasets/yolo/data.yaml. Day 18 started
+from the original pretrained weights, not a resumed Day 17
+checkpoint. The training pipeline took 42 minutes 11.02 seconds.
+
+Training artifacts:
+
+```text
+data/processed/training/cpu_pilot_480_20pct_6epochs/
+    weights/
+        best.pt
+        last.pt
+    args.yaml
+    results.csv
+```
+
+### Day 18 Epoch-wise Training Results
+
+| Epoch | Precision | Recall | mAP50 | mAP50-95 |
+|-------|-----------|--------|-------|----------|
+| 1 | 58.222% | 30.241% | 28.477% | 21.288% |
+| 2 | 51.886% | 33.789% | 33.623% | 24.299% |
+| 3 | 50.358% | 39.300% | 36.507% | 27.179% |
+| 4 | 74.675% | 32.881% | 37.159% | 27.681% |
+| 5 | 67.835% | 37.229% | 38.928% | 29.917% |
+| 6 | 65.552% | 40.815% | 42.275% | 33.907% |
+
+These are the per-epoch validation metrics in results.csv.
+The separate controlled evaluation below uses best.pt and
+a common evaluation configuration. The final training-log
+mAP50-95 of 33.907% is not the controlled result of 33.886465%.
+
+### Training and Validation Loss
+
+| Epoch | Train box | Train cls | Train DFL | Val box | Val cls | Val DFL |
+|-------|-----------|-----------|-----------|---------|---------|---------|
+| 1 | 1.60866 | 4.09881 | 1.73365 | 1.73291 | 3.22758 | 1.82074 |
+| 2 | 1.55961 | 2.76631 | 1.65035 | 1.75257 | 2.98553 | 1.70538 |
+| 3 | 1.59008 | 2.51075 | 1.65107 | 1.70914 | 2.67414 | 1.73678 |
+| 4 | 1.50384 | 2.35518 | 1.64343 | 1.69055 | 2.63223 | 1.76054 |
+| 5 | 1.45548 | 2.22592 | 1.58338 | 1.61754 | 2.55616 | 1.65592 |
+| 6 | 1.34796 | 2.03078 | 1.48799 | 1.57077 | 2.38603 | 1.63967 |
+
+Training and validation losses generally declined.
+Per-epoch mAP50-95 rose throughout the six-epoch run.
+Precision and recall fluctuated. There was no clear evidence
+of sustained overfitting over the observed six epochs, but
+this short run cannot establish its absence or independent
+generalization. The two runs have different planned learning-rate
+schedules; the first three epochs of Day 18 are not identical
+to Day 17, and Day 18 is a fresh run rather than a continuation.
+
+### Controlled Evaluation Settings
+
+| Setting | Value |
+|---------|-------|
+| Split | val |
+| Validation images | 810 |
+| Ground truth annotations | 1744 |
+| Device / batch / workers | CPU / 2 / 0 |
+| Evaluation image sizes | 320, 480 |
+| Confidence filter | 0.001 |
+| NMS IoU | 0.70 |
+| Maximum detections | 300 |
+| Rectangular validation | True |
+| Test-time augmentation | False |
+| Evaluation plots / JSON export | False / False |
+
+The comparison verifies dataset paths, validation image-label
+matching and class counts, saved training arguments and checkpoint
+paths. It records checkpoint SHA-256 hashes, versions and settings
+in experiment_settings.json. NMS IoU is distinct from AP matching IoU.
+
+### Overall Controlled Comparison
+
+| Checkpoint | Epochs | Eval (px) | Precision | Recall | mAP50 | mAP50-95 | Weak mean AP50-95 | Inference (ms/image) |
+|------------|--------|-----------|-----------|--------|-------|----------|-------------------|----------------------|
+| Day 17 | 3 | 320 | 50.553869% | 36.116592% | 35.302732% | 27.962885% | 1.775501% | 45.05 |
+| Day 17 | 3 | 480 | 70.157390% | 34.873013% | 36.946372% | 29.593967% | 1.675867% | 78.08 |
+| Day 18 | 6 | 320 | 60.196003% | 41.354939% | 40.626265% | 31.729029% | 4.063980% | 47.86 |
+| Day 18 | 6 | 480 | 65.334399% | 40.698523% | 42.227105% | 33.886465% | 4.118506% | 75.85 |
+
+The detection metrics use the common Ultralytics validation
+configuration, not the pooled fixed-confidence diagnostics
+from Days 14-15. Inference times are CPU forward-pass times,
+rounded to two decimals from the Day 18 chart; they exclude
+preprocessing and postprocessing. Day 17 detection metrics
+were reproduced, while measured CPU timings varied across runs.
+
+### Per-Class AP50-95 Comparison
+
+| Category | D17 / 320 | D17 / 480 | D18 / 320 | D18 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 1.877874% | 1.799467% | 6.127201% | 4.764304% |
+| Scratch | 3.179428% | 3.132359% | 5.775005% | 6.919894% |
+| Crack | 0.269200% | 0.095774% | 0.289734% | 0.671320% |
+| Glass shatter | 69.665549% | 71.968388% | 74.828878% | 80.459495% |
+| Lamp broken | 23.834327% | 27.499744% | 30.713333% | 37.770820% |
+| Tire flat | 68.950932% | 73.068072% | 72.640020% | 72.732956% |
+
+Values represent AP50-95, not per-class accuracy. Weak-class
+mean AP is the unweighted mean of dent, scratch and crack.
+
+### Effect of Increased Training Duration
+
+| Category / metric | 320px eval (pp) | 480px eval (pp) |
+|-------------------|-----------------|-----------------|
+| Precision | +9.642134 | -4.822991 |
+| Recall | +5.238347 | +5.825510 |
+| mAP50 | +5.323533 | +5.280733 |
+| mAP50-95 | +3.766144 | +4.292498 |
+| Weak-class mean AP50-95 | +2.288479 | +2.442639 |
+| Dent AP50-95 | +4.249327 | +2.964837 |
+| Scratch AP50-95 | +2.595577 | +3.787535 |
+| Crack AP50-95 | +0.020534 | +0.575546 |
+| Glass shatter AP50-95 | +5.163329 | +8.491107 |
+| Lamp broken AP50-95 | +6.879006 | +10.271076 |
+| Tire flat AP50-95 | +3.689088 | -0.335116 |
+
+Changes are Day 18 minus Day 17 at the same evaluation
+resolution, in percentage points (pp).
+
+### Findings and Model Selection
+
+At 480px evaluation, mAP50-95 increased from 29.593967%
+to 33.886465% (+4.292498 pp, about +14.50% relative).
+mAP50 reached 42.227105% and recall reached 40.698523%;
+precision decreased by 4.822991 pp to 65.334399%.
+Five class AP50-95 scores improved and tire flat decreased
+slightly. The weak-class mean AP50-95 increased from 1.675867%
+to 4.118506%; absolute weak-class performance remains low.
+
+At 320px evaluation all six class AP50-95 scores improved;
+mAP50-95 reached 31.729029%, recall reached 41.354939%
+(the highest recall in this comparison) and weak-class
+mean AP50-95 reached 4.063980%. The Day 18 checkpoint at
+320px had its best dent AP50-95 (6.127201%). At 480px Day 18
+had its best scratch and crack AP50-95 (6.919894% and 0.671320%).
+
+The Day 18 checkpoint evaluated at 480px is the new best
+overall experimental configuration by validation mAP50-95
+and highest weak-class mean AP in the Day 18 comparison.
+The Day 17 checkpoint at 320px was fastest in this comparison
+(45.05 ms/image); Day 18 at 320px gave 47.86 ms/image and
+at 480px gave 75.85 ms/image. Timings vary across runs.
+
+Longer planned training changes optimizer update count and
+the learning-rate schedule. Only one run per duration was
+compared; no across-seed robustness or independent test result
+has been established. The reserved 374-image test split remains
+untouched. Fixed-confidence diagnostics for the Day 18 checkpoint
+are still pending.
+
+### Generated Evaluation Reports and Charts
+
+```text
+data/processed/evaluation/day18_training_duration/
+    checkpoint_duration_comparison.csv
+    checkpoint_per_class_comparison.csv
+    training_duration_effect.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        training_duration_effect.png
+        inference_time_comparison.png
+        epoch_metric_comparison.png
+        training_validation_loss.png
+```
+
+All seven charts were generated and reviewed. The visualization
+script validates the saved comparison reports and training logs
+before plotting and performs no training or model inference.
+
+### Reproduction Commands
+
+```powershell
+python scripts/train_model.py --profile cpu_pilot_480_20pct_6epochs --dry-run
+python scripts/train_model.py --profile cpu_pilot_480_20pct_6epochs
+python scripts/compare_training_duration.py --dry-run
+python scripts/compare_training_duration.py
+python scripts/visualize_training_duration.py
+```
+
+Preserve the original named Day 17 and Day 18 training runs.
+Repeated evaluations produce timestamped output directories;
+use --run-dir with the visualizer for a nondefault evaluation
+directory. No additional training or inference is performed
+by the visualizer.
+
+---
+
 ## Current Experimental Model
 
 | Property | Best overall validation configuration |
 |----------|--------------------------------------|
 | Architecture | YOLO11n |
-| Checkpoint | Day 17 cpu_pilot_480_20pct best.pt |
+| Checkpoint | Day 18 cpu_pilot_480_20pct_6epochs best.pt |
 | Training fraction | 20% |
+| Training epochs | 6 |
 | Training / evaluation resolution | 480 / 480 |
-| Precision | 70.16% |
-| Recall | 34.87% |
-| mAP50 | 36.95% |
-| mAP50-95 | 29.59% |
-| Weak-class mean AP50-95 | 1.6759% |
-| Inference time | 71.12 ms/image |
+| Precision | 65.33% |
+| Recall | 40.70% |
+| mAP50 | 42.23% |
+| mAP50-95 | 33.89% |
+| Weak-class mean AP50-95 | 4.1185% |
+| Inference time | 75.85 ms/image |
 | Custom categories | 6 |
 | Status | Experimental candidate |
 
 Checkpoint location:
 
 ```text
-data/processed/training/cpu_pilot_480_20pct/weights/best.pt
+data/processed/training/cpu_pilot_480_20pct_6epochs/weights/best.pt
 ```
 
-For CPU-efficient and weak-class experiments, evaluating
-the same checkpoint at 320 pixels yielded 27.96% mAP50-95,
-36.12% recall, 1.7755% weak-class mean AP50-95 and
-42.96 ms/image inference in the Day 17 comparison.
-All earlier checkpoints are retained for comparison.
+Evaluating the same checkpoint at 320px yielded 31.73%
+mAP50-95, 41.35% recall, 4.0640% weak-class mean AP50-95
+and 47.86 ms/image inference in the Day 18 comparison.
+All previous checkpoints are retained.
 
 The Day 15 best tested threshold of 0.50 was selected for
-the Day 11 checkpoint only. Do not transfer that value to
-Day 17 without a new diagnostic evaluation. Neither model
-is reliable for real-world autonomous vehicle inspection.
+the Day 11 checkpoint only. Do not transfer it to Day 18
+without fresh fixed-confidence diagnostics. The experimental
+models are not reliable for autonomous real-world inspection.
 
 ## Evaluation Metrics
 
@@ -1570,6 +1814,8 @@ combined localization and classification performance.
 | visualize_training_resolutions.py | Generate five controlled training resolution charts |
 | compare_training_coverage.py | Compare 10% and 20% checkpoints at both evaluation sizes |
 | visualize_training_coverage.py | Generate five controlled training coverage charts |
+| compare_training_duration.py | Compare 3- and 6-epoch checkpoints at both evaluation sizes |
+| visualize_training_duration.py | Generate seven duration, epoch metric and loss charts |
 
 ## Installation
 
@@ -1790,6 +2036,38 @@ folders. The comparison expects the original named checkpoint
 folders. To plot a repeated comparison, specify its actual
 run directory with --run-dir.
 
+### Day 17 - Increased Training Dataset Coverage
+
+```powershell
+python scripts/train_model.py --profile cpu_pilot_480_20pct --dry-run
+python scripts/train_model.py --profile cpu_pilot_480_20pct
+python scripts/compare_training_coverage.py --dry-run
+python scripts/compare_training_coverage.py
+python scripts/visualize_training_coverage.py
+```
+
+Preserve the original named training runs. The comparison
+expects the original Day 16 and Day 17 checkpoint folders.
+Repeated evaluation runs use timestamped directories; pass
+the actual directory to the visualizer using --run-dir.
+No test-set evaluation is performed by these scripts.
+
+### Day 18 - Extended Training Duration and Comparison
+
+```powershell
+python scripts/train_model.py --profile cpu_pilot_480_20pct_6epochs --dry-run
+python scripts/train_model.py --profile cpu_pilot_480_20pct_6epochs
+python scripts/compare_training_duration.py --dry-run
+python scripts/compare_training_duration.py
+python scripts/visualize_training_duration.py
+```
+
+Preserve the original named Day 17 and Day 18 training runs.
+Repeated evaluations produce timestamped output directories;
+use --run-dir with the visualizer for a nondefault evaluation
+directory. No additional training or inference is performed
+by the visualizer.
+
 ### Generated Reports
 
 ```text
@@ -1842,6 +2120,20 @@ data/processed/evaluation/
             weak_class_ap_comparison.png
             training_coverage_effect.png
             inference_time_comparison.png
+    day18_training_duration/
+        checkpoint_duration_comparison.csv
+        checkpoint_per_class_comparison.csv
+        training_duration_effect.csv
+        experiment_settings.json
+        validation_runs/
+        charts/
+            overall_metric_comparison.png
+            per_class_ap_comparison.png
+            weak_class_ap_comparison.png
+            training_duration_effect.png
+            inference_time_comparison.png
+            epoch_metric_comparison.png
+            training_validation_loss.png
 ```
 
 Generated training outputs include model weights,
@@ -1852,7 +2144,7 @@ The generated files are retained locally.
 
 ## Project Documentation
 
-- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box analysis from Day 1 to Day 17.
+- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box analysis from Day 1 to Day 18.
 - [Model Documentation](docs/model.md) - Complete model development history, experimental training, evaluation and current limitations.
 
 ## Upcoming Features
@@ -1863,7 +2155,7 @@ The generated files are retained locally.
 - Small and thin damage detection improvement.
 - Controlled data augmentation experiments.
 - Further controlled training coverage and duration experiments.
-- Repeat fixed-threshold diagnostics on the Day 17 checkpoint.
+- Repeat fixed-threshold diagnostics on the Day 18 checkpoint.
 - Increased training dataset coverage and duration.
 - Full-dataset model training.
 - Independent evaluation on the reserved test dataset.
@@ -1895,12 +2187,19 @@ The generated files are retained locally.
 - Day 16 higher-resolution training improved mAP but
   absolute weak-class AP remains low. Only one seed/run
   per resolution was tested. Repeat error and threshold
-  diagnostics for the current Day 17 checkpoint.
+  diagnostics for the current Day 18 checkpoint.
 - Day 17 increased training coverage to 20% and improved
-  validation mAP50-95, but weak-class AP remains below 2%
-  on average. Precision decreased and recall remains limited.
+  validation mAP50-95, but weak-class AP was below 2%
+  on average at that stage. Precision decreased and recall was limited.
   Only one run per fraction was tested; greater training
   coverage also increases training updates.
+- Day 18 extended training to six epochs at 20% coverage.
+  Overall validation mAP50-95 improved to 33.89%, but recall
+  remains limited and weak-class mean AP50-95 is only 4.1185%
+  at 480px. Precision and tire flat AP declined at that size
+  compared with Day 17. Only one run per duration was tested;
+  the learning-rate schedule and update count also changed.
+  Declining validation losses do not prove absence of overfitting.
 - Full-dataset training and independent test evaluation
   remain pending.
 - GPU training configuration remains untested.
@@ -1945,7 +2244,7 @@ https://www.ultralytics.com/license
 
 ---
 
-**AutoInspect AI - Day 17 / 90**
+**AutoInspect AI - Day 18 / 90**
 
 Developed by Chirag Shirodkar as an ongoing computer
 science capstone project.

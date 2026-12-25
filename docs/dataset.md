@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 17 / 90
-- Development History: Day 1 to Day 17
+- Development Stage: Day 18 / 90
+- Development History: Day 1 to Day 18
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 17.
+experiments from Day 1 through Day 18.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -1484,8 +1484,8 @@ At 320px, recall reached 36.12%, mAP50-95 was 27.96%,
 and weak-class mean AP50-95 reached 1.7755%; dent AP
 declined relative to Day 16 at this size.
 
-The Day 17 checkpoint at 480px is the best overall
-experimental configuration by validation mAP50-95.
+At the end of Day 17, the checkpoint at 480px was the best
+overall experimental configuration by validation mAP50-95.
 The same checkpoint at 320px has the highest recall
 and weak-class mean AP among the four Day 17 comparisons.
 The Day 16 checkpoint at 320px was marginally fastest
@@ -1526,6 +1526,115 @@ commands, see docs/model.md and README.MD.
 
 ---
 
+## Day 18 - Dataset Use in Extended Training
+
+### Dataset Use and Controls
+
+| Split | Available images | Available annotations | Day 18 use |
+|-------|------------------|-----------------------|------------|
+| Training | 2816 | 6211 | 20% training fraction (~563 images) |
+| Validation | 810 | 1744 | Entire original split |
+| Testing | 374 | 785 | Reserved, not evaluated |
+| Total | 4000 | 8740 | Original dataset retained |
+
+Both Day 17 and Day 18 use the original data/datasets/yolo/data.yaml
+configuration, 20% training fraction, 480px training size, batch 2,
+CPU, seed 42 and original pretrained YOLO11n weights. Day 17
+completed three epochs and Day 18 completed six. The saved training
+arguments differed only in epochs, name and save_dir.
+The Day 18 experiment did not introduce new labels, dataset splits,
+resampling or a new augmentation strategy. The actual selected
+training image membership, count and annotation distribution were
+not independently verified. Available training annotations are
+not the number used by the 20% run.
+
+### Validation Dataset Checks
+
+The comparison verified the original validation image and label
+file matching, six class IDs and annotation totals. The full
+validation split contains 810 images and 1744 annotations.
+
+| Category | Validation annotations |
+|----------|------------------------|
+| Dent | 501 |
+| Scratch | 728 |
+| Crack | 177 |
+| Glass shatter | 135 |
+| Lamp broken | 141 |
+| Tire flat | 62 |
+
+### Dataset-Based Duration Comparison
+
+| Checkpoint | Epochs | Eval (px) | Precision | Recall | mAP50 | mAP50-95 | Weak mean AP50-95 | Inference (ms/image) |
+|------------|--------|-----------|-----------|--------|-------|----------|-------------------|----------------------|
+| Day 17 | 3 | 320 | 50.553869% | 36.116592% | 35.302732% | 27.962885% | 1.775501% | 45.05 |
+| Day 17 | 3 | 480 | 70.157390% | 34.873013% | 36.946372% | 29.593967% | 1.675867% | 78.08 |
+| Day 18 | 6 | 320 | 60.196003% | 41.354939% | 40.626265% | 31.729029% | 4.063980% | 47.86 |
+| Day 18 | 6 | 480 | 65.334399% | 40.698523% | 42.227105% | 33.886465% | 4.118506% | 75.85 |
+
+The detection metrics use the common Ultralytics validation
+configuration, not the pooled fixed-confidence diagnostics
+from Days 14-15. Inference times are CPU forward-pass times,
+rounded to two decimals from the Day 18 chart; they exclude
+preprocessing and postprocessing. Day 17 detection metrics
+were reproduced, while measured CPU timings varied across runs.
+
+### Class-Level AP50-95
+
+| Category | D17 / 320 | D17 / 480 | D18 / 320 | D18 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 1.877874% | 1.799467% | 6.127201% | 4.764304% |
+| Scratch | 3.179428% | 3.132359% | 5.775005% | 6.919894% |
+| Crack | 0.269200% | 0.095774% | 0.289734% | 0.671320% |
+| Glass shatter | 69.665549% | 71.968388% | 74.828878% | 80.459495% |
+| Lamp broken | 23.834327% | 27.499744% | 30.713333% | 37.770820% |
+| Tire flat | 68.950932% | 73.068072% | 72.640020% | 72.732956% |
+
+Values represent AP50-95, not per-class accuracy. Weak-class
+mean AP is the unweighted mean of dent, scratch and crack.
+
+### Interpretation
+
+With the same configured training coverage, the six-epoch run
+improved validation mAP50-95 at both evaluation sizes. At 480px,
+mAP50-95 increased by 4.292498 percentage points and weak-class
+mean AP50-95 increased from 1.675867% to 4.118506%. Five classes
+improved and tire flat AP fell by 0.335116 pp. At 320px all six
+classes improved. Weak-class AP remains very low; the dataset's
+small/thin damage characteristics remain relevant.
+
+Longer planned training also changes the learning-rate schedule
+and update count. The observed loss trends and validation gains
+do not prove generalization or the absence of overfitting.
+The independent 374-image test split remains reserved.
+No new dataset version was created.
+
+### Generated Dataset-Linked Reports
+
+```text
+data/processed/evaluation/day18_training_duration/
+    checkpoint_duration_comparison.csv
+    checkpoint_per_class_comparison.csv
+    training_duration_effect.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        training_duration_effect.png
+        inference_time_comparison.png
+        epoch_metric_comparison.png
+        training_validation_loss.png
+```
+
+Four overall results, 24 class-level results and 22 effect rows
+were generated. All seven charts, including epoch-wise metrics
+and training/validation loss, were reviewed. For training settings,
+loss values and reproduction commands, see docs/model.md.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -1554,10 +1663,17 @@ commands, see docs/model.md and README.MD.
   but dents, scratches and cracks still have very low AP.
   Only 10% of the training split and three epochs were used.
 - Day 17 increased training coverage to 20% and improved
-  validation mAP50-95, but weak-class AP remains below 2%
-  on average. Precision decreased and recall remains limited.
+  validation mAP50-95, but weak-class AP was below 2%
+  on average at that stage. Precision decreased and recall was limited.
   Only one run per fraction was tested; greater training
   coverage also increases training updates.
+- Day 18 extended training to six epochs at 20% coverage.
+  Overall validation mAP50-95 improved to 33.89%, but recall
+  remains limited and weak-class mean AP50-95 is only 4.1185%
+  at 480px. Precision and tire flat AP declined at that size
+  compared with Day 17. Only one run per duration was tested;
+  the learning-rate schedule and update count also changed.
+  Declining validation losses do not prove absence of overfitting.
 
 ---
 
@@ -1625,6 +1741,11 @@ The original dataset remains unchanged.
 - Increased 20% training coverage experiment completed.
 - Four overall, 24 class-wise and 22 coverage-effect records generated.
 - Five training coverage charts generated and reviewed.
+- Extended six-epoch CPU pilot completed (20% training fraction).
+- Original validation image and annotation counts verified for Day 18.
+- Four overall, 24 class-wise and 22 duration-effect records generated.
+- Seven comparison and learning-curve charts generated and reviewed.
+- Training and validation loss analysis completed.
 - Original dataset and independent test split preserved.
 
 ---
@@ -1635,7 +1756,7 @@ The original dataset remains unchanged.
 - Use confidence diagnostics to guide small-damage training experiments.
 - Investigate suitable data augmentation strategies.
 - Increase training coverage and duration in controlled experiments.
-- Repeat fixed-threshold diagnostics on the Day 17 checkpoint.
+- Repeat fixed-threshold diagnostics on the Day 18 checkpoint.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -1646,4 +1767,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 17 / 90**
+**Development Stage: Day 18 / 90**
