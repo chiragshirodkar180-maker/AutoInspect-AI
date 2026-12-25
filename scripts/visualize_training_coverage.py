@@ -1,0 +1,270 @@
+"""Day 17: visualize the saved 2 x 2 training-coverage comparison.
+
+Reads CSV and JSON reports only. Does not train or run model inference.
+"""
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import TwoSlopeNorm
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_RUN = ROOT / "data/processed/evaluation/day17_training_coverage"
+CLASSES = ("dent", "scratch", "crack", "glass shatter", "lamp broken", "tire flat")
+COUNTS = dict(zip(CLASSES, (501, 728, 177, 135, 141, 62)))
+CASES = (("Day 16", 320), ("Day 16", 480), ("Day 17", 320), ("Day 17", 480))
+CASE_LABELS = ("D16 / 320", "D16 / 480", "D17 / 320", "D17 / 480")
+COLORS = ("#64748b", "#93a9c1", "#147d9b", "#1fb5a7")
+INK, GRAY = "#18324c", "#5b6e80"
+OVERALL_METRICS = ("precision_percent", "recall_percent", "mAP50_percent",
+                   "mAP50_95_percent", "weak_class_mean_AP50_95_percent")
+CLASS_METRICS = ("precision_percent", "recall_percent", "AP50_percent", "AP50_95_percent")
+
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def case(row):
+    key = (row["model"], int(row["evaluation_resolution"]))
+    if key not in CASES:
+        raise ValueError(f"Unexpected evaluation case: {key}")
+    expected_fraction = 0.10 if key[0] == "Day 16" else 0.20
+    if int(row["training_resolution"]) != 480:
+        raise ValueError(f"Incorrect training resolution for {key}")
+    if float(row["training_fraction"]) != expected_fraction:
+        raise ValueError(f"Incorrect training fraction for {key}")
+    return key
+
+
+def number(row, key, upper=None):
+    value = float(row[key])
+    if not math.isfinite(value) or value < 0 or (upper is not None and value > upper):
+        raise ValueError(f"Invalid value for {key}: {value}")
+    return value
+
+
+def load_reports(run):
+    meta = json.loads((run / "experiment_settings.json").read_text(encoding="utf-8"))
+    if (meta["split"], int(meta["validation_images"]), int(meta["annotations"])) != ("val", 810, 1744):
+        raise ValueError("Expected the full original validation split.")
+    if meta["class_counts"] != COUNTS:
+        raise ValueError("Unexpected metadata class counts.")
+    overall = {}
+    for row in read_csv(run / "checkpoint_coverage_comparison.csv"):
+        key = case(row)
+        if key in overall:
+            raise ValueError(f"Duplicate overall result: {key}")
+        if (int(row["validation_images"]), int(row["annotations"])) != (810, 1744):
+            raise ValueError(f"Validation coverage mismatch: {key}")
+        overall[key] = {k: number(row, k, 100) for k in OVERALL_METRICS}
+        overall[key]["inference_ms"] = number(row, "inference_ms")
+    if set(overall) != set(CASES):
+        raise ValueError("Expected exactly four completed evaluations.")
+    classes = {}
+    for row in read_csv(run / "checkpoint_per_class_comparison.csv"):
+        key = case(row)
+        category = row["category"]
+        if category not in COUNTS or int(row["class_id"]) != CLASSES.index(category):
+            raise ValueError(f"Unexpected class mapping: {category}")
+        if int(row["ground_truth"]) != COUNTS[category]:
+            raise ValueError(f"Ground truth mismatch: {category}")
+        if (key, category) in classes:
+            raise ValueError(f"Duplicate class result: {key}, {category}")
+        classes[key, category] = {k: number(row, k, 100) for k in CLASS_METRICS}
+    if set(classes) != {(key, c) for key in CASES for c in CLASSES}:
+        raise ValueError("Expected exactly 24 class-wise records.")
+    for key in CASES:
+        for overall_key, class_key, cats in (
+            ("mAP50_percent", "AP50_percent", CLASSES),
+            ("mAP50_95_percent", "AP50_95_percent", CLASSES),
+            ("weak_class_mean_AP50_95_percent", "AP50_95_percent", CLASSES[:3])):
+            mean = sum(classes[key, c][class_key] for c in cats) / len(cats)
+            if abs(mean - overall[key][overall_key]) > .0002:
+                raise ValueError(f"Overall and class AP mismatch: {key}, {overall_key}")
+    best = max(CASES, key=lambda key: overall[key]["mAP50_95_percent"])
+    declared = meta["best_by_validation_mAP50_95"]
+    if case(declared) != best or abs(float(declared["mAP50_95_percent"]) -
+                                    overall[best]["mAP50_95_percent"]) > .0002:
+        raise ValueError("Best checkpoint metadata does not match the CSV.")
+    # Check all 22 stored differences against the two source CSVs.
+    effects = {}
+    for size in (320, 480):
+        a, b = ("Day 16", size), ("Day 17", size)
+        for k in OVERALL_METRICS:
+            effects[size, k] = (overall[a][k], overall[b][k])
+        for c in CLASSES:
+            effects[size, c + "_AP50_95"] = (classes[a,c]["AP50_95_percent"],
+                                             classes[b,c]["AP50_95_percent"])
+    seen = set()
+    for row in read_csv(run / "training_coverage_effect.csv"):
+        key = (int(row["evaluation_resolution"]), row["metric"])
+        if key in seen or key not in effects:
+            raise ValueError(f"Unexpected training-effect record: {key}")
+        seen.add(key)
+        a, b = effects[key]
+        actual = (float(row["day16_percent"]), float(row["day17_percent"]),
+                  float(row["change_percentage_points"]))
+        if any(not math.isfinite(v) for v in actual) or any(
+                abs(x-y) > .0002 for x,y in zip(actual, (a,b,b-a))):
+            raise ValueError(f"Training-effect mismatch: {key}")
+    if seen != set(effects):
+        raise ValueError("Incomplete training-effect report.")
+    return overall, classes, effects, best
+
+
+def style():
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11,
+        "text.color": INK, "axes.labelcolor": INK, "xtick.color": INK,
+        "ytick.color": INK, "axes.spines.top": False, "axes.spines.right": False,
+        "axes.titleweight": "bold", "figure.facecolor": "white",
+        "savefig.facecolor": "white"})
+
+
+def figure(title, note, size=(12, 6.7), top=.79, bottom=.2, left=.10, right=.95):
+    fig, ax = plt.subplots(figsize=size)
+    fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
+    fig.suptitle("AutoInspect AI - " + title, x=.085, y=.96, ha="left",
+                 fontsize=21, weight="bold")
+    fig.text(.085, .89, "Day 17 | 810 validation images | 1,744 annotations | D16: 10%; D17: 20% coverage",
+             color=GRAY, fontsize=10.5)
+    fig.text(.085, .04, note, color=GRAY, fontsize=10, wrap=True)
+    ax.grid(axis="y", color="#e2e8f0", linewidth=.8)
+    ax.set_axisbelow(True)
+    return fig, ax
+
+
+def save(fig, output, name):
+    fig.savefig(output / name, dpi=180, bbox_inches="tight", pad_inches=.24)
+    plt.close(fig)
+    print(f"Saved: {name}")
+
+
+def grouped(ax, series, labels, fmt=None, limits=None):
+    x = np.arange(len(labels))
+    width = .19
+    for i, (values, label, color) in enumerate(series):
+        bars = ax.bar(x+(i-(len(series)-1)/2)*width, values,
+                      width=width*.94, color=color, label=label)
+        if fmt:
+            ax.bar_label(bars, fmt=fmt, padding=3, fontsize=8)
+    ax.set_xticks(x, labels)
+    if limits:
+        ax.set_ylim(*limits)
+    ax.legend(loc="upper center", bbox_to_anchor=(.5, 1.12),
+              ncol=len(series), frameon=False, fontsize=10)
+
+
+def plot_overall(overall, output):
+    fig, ax = figure("Overall detection metrics",
+        "Ultralytics validation metrics; precision and recall here are not fixed-confidence diagnostics.")
+    keys = OVERALL_METRICS[:4]
+    grouped(ax, [([overall[c][k] for k in keys], label, color)
+                 for c,label,color in zip(CASES, CASE_LABELS, COLORS)],
+            ["Precision","Recall","mAP50","mAP50-95"], "%.2f", (0,107))
+    ax.set_ylabel("Metric (%)")
+    save(fig, output, "overall_metric_comparison.png")
+
+
+def plot_classes(classes, output):
+    fig, ax = figure("Damage category AP50-95",
+        "AP50-95 is average precision across IoU thresholds, not class accuracy. Weak classes are enlarged separately.")
+    grouped(ax, [([classes[c,name]["AP50_95_percent"] for name in CLASSES], label, color)
+                 for c,label,color in zip(CASES,CASE_LABELS,COLORS)],
+            ["Dent","Scratch","Crack","Glass\nshatter","Lamp\nbroken","Tire\nflat"],
+            None, (0,100))
+    ax.set_ylabel("AP50-95 (%)")
+    save(fig, output, "per_class_ap_comparison.png")
+
+
+def plot_weak(overall, classes, output):
+    fig, ax = figure("Weak-class detection",
+        "Expanded scale reveals very low absolute AP. Mean AP is the unweighted mean of dent, scratch and crack.")
+    keys = CLASSES[:3]
+    vals = [[classes[c,k]["AP50_95_percent"] for k in keys] +
+            [overall[c]["weak_class_mean_AP50_95_percent"]] for c in CASES]
+    maximum = max(max(v) for v in vals)
+    grouped(ax, [(v,label,color) for v,label,color in zip(vals,CASE_LABELS,COLORS)],
+            ["Dent","Scratch","Crack","Weak-class\nmean AP"], "%.3f",
+            (0, max(.1, maximum*1.24)))
+    ax.set_ylabel("AP50-95 (%)")
+    save(fig, output, "weak_class_ap_comparison.png")
+
+
+def plot_effect(effects, output):
+    fig, ax = figure("Effect of increased training coverage",
+        "Day 17 minus Day 16 at the same evaluation size. Positive values mean higher AP; units are percentage points.",
+        size=(10,7), left=.25, right=.86, bottom=.16)
+    categories = list(CLASSES)+["Weak-class mean","Overall mAP"]
+    metric_keys = [c+"_AP50_95" for c in CLASSES]+[
+        "weak_class_mean_AP50_95_percent","mAP50_95_percent"]
+    matrix = np.array([[effects[size,k][1]-effects[size,k][0]
+                        for size in (320,480)] for k in metric_keys])
+    bound = max(.01, float(np.max(np.abs(matrix))))
+    heat = ax.imshow(matrix, cmap="RdBu", aspect="auto",
+                     norm=TwoSlopeNorm(vmin=-bound, vcenter=0, vmax=bound))
+    ax.grid(False)
+    ax.set_xticks([0,1],["320px evaluation","480px evaluation"])
+    ax.set_yticks(np.arange(len(categories)), [c.capitalize() for c in categories])
+    for i in range(len(categories)):
+        for j in range(2):
+            v = matrix[i,j]
+            ax.text(j,i,f"{v:+.4f}",ha="center",va="center",fontsize=12,
+                    color="white" if abs(v)>bound*.60 else INK,weight="bold")
+    fig.colorbar(heat, ax=ax, fraction=.05, pad=.05,label="Change (pp)")
+    save(fig, output, "training_coverage_effect.png")
+
+
+def plot_inference(overall, output):
+    fig, ax = figure("Inference speed comparison",
+        "CPU forward-pass time per image reported by Ultralytics; excludes preprocessing and postprocessing.")
+    vals = [overall[c]["inference_ms"] for c in CASES]
+    bars = ax.bar(np.arange(4), vals, width=.54, color=COLORS)
+    ax.bar_label(bars, fmt="%.2f ms", padding=4, fontsize=11)
+    ax.set_xticks(np.arange(4),["Day 16\nEval 320","Day 16\nEval 480",
+                               "Day 17\nEval 320","Day 17\nEval 480"])
+    ax.set_ylabel("Inference time (ms/image; lower is better)")
+    ax.set_ylim(0,max(1,max(vals)*1.20))
+    save(fig, output, "inference_time_comparison.png")
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir",type=Path,default=DEFAULT_RUN,
+                        help="Directory containing the completed four-run reports")
+    args=parser.parse_args()
+    run=args.run_dir.resolve()
+    overall,classes,effects,best=load_reports(run)
+    output=run/"charts"
+    output.mkdir(parents=True,exist_ok=True)
+    style()
+    plot_overall(overall,output)
+    plot_classes(classes,output)
+    plot_weak(overall,classes,output)
+    plot_effect(effects,output)
+    plot_inference(overall,output)
+    weak_best=max(CASES,key=lambda c: overall[c]["weak_class_mean_AP50_95_percent"])
+    print("\n===== DAY 17 VISUALIZATION REPORT =====")
+    print("Experiments visualized: 4")
+    print("Damage categories: 6")
+    print(f"Best overall mAP50-95: {best[0]} at {best[1]}px "
+          f"({overall[best]['mAP50_95_percent']:.2f}%)")
+    print(f"Best weak-class mean AP50-95: {weak_best[0]} at {weak_best[1]}px "
+          f"({overall[weak_best]['weak_class_mean_AP50_95_percent']:.4f}%)")
+    fastest=min(CASES,key=lambda c: overall[c]["inference_ms"])
+    print(f"Fastest measured CPU inference: {fastest[0]} at {fastest[1]}px "
+          f"({overall[fastest]['inference_ms']:.2f} ms/image)")
+    print("Charts generated: 5")
+    print(f"Charts saved to: {output}")
+    print("Training coverage visualization completed successfully!")
+
+
+if __name__=="__main__":
+    main()

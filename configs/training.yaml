@@ -74,3 +74,16 @@ profiles:
     amp: false
     mosaic: 0.0
     patience: 5
+
+      # Day 17 - Increased Training Dataset Coverage
+
+  cpu_pilot_480_20pct:
+    name: cpu_pilot_480_20pct
+    device: cpu
+    epochs: 3
+    imgsz: 480
+    batch: 2
+    fraction: 0.20
+    amp: false
+    mosaic: 0.0
+    patience: 5

@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 16 / 90
-- Development History: Day 1 to Day 16
+- Development Stage: Day 17 / 90
+- Development History: Day 1 to Day 17
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 15.
+experiments from Day 1 through Day 17.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -1408,6 +1408,124 @@ and model selection, see docs/model.md and README.MD.
 
 ---
 
+## Day 17 - Increased Training Dataset Coverage
+
+### Dataset Use
+
+| Split | Available images | Available annotations | Day 17 use |
+|-------|------------------|-----------------------|------------|
+| Training | 2816 | 6211 | 20% training fraction (~563 images) |
+| Validation | 810 | 1744 | Entire original split |
+| Testing | 374 | 785 | Reserved, not evaluated |
+| Total | 4000 | 8740 | Original dataset retained |
+
+The cpu_pilot_480_20pct profile uses the original YOLO
+dataset configuration, not the separately generated Day 12
+class-aware subset. Day 16 used 10% (~282 images).
+The original images, labels and splits remain unchanged.
+The actual selected training image count and class annotation
+distribution were not independently verified in this experiment;
+the available training annotations are not the number used
+by the 20% training run.
+
+The saved training settings differed only in fraction,
+name and save_dir. Both profiles use YOLO11n, 480px,
+three epochs, batch 2, CPU and seed 42. The increased
+fraction also increases the number of training updates.
+No new annotations, resampling scheme or augmentation
+experiment was introduced on Day 17.
+
+### Validation Checks
+
+The full validation split has 810 images and 1744
+annotations across the six existing categories. The comparison
+script verified that images and labels matched, class IDs
+and counts were correct, and both models referenced the
+original dataset paths. The independent test split was excluded.
+
+### Dataset Coverage Comparison
+
+| Checkpoint | Training coverage | Eval (px) | Precision | Recall | mAP50 | mAP50-95 | Weak mean AP50-95 | Inference (ms/image) |
+|------------|-------------------|-----------|-----------|--------|-------|----------|-------------------|----------------------|
+| Day 16 | 10% | 320 | 66.19% | 24.70% | 29.54% | 23.34% | 1.0561% | 42.47 |
+| Day 16 | 10% | 480 | 91.30% | 23.70% | 29.83% | 23.55% | 0.6948% | 88.66 |
+| Day 17 | 20% | 320 | 50.55% | 36.12% | 35.30% | 27.96% | 1.7755% | 42.96 |
+| Day 17 | 20% | 480 | 70.16% | 34.87% | 36.95% | 29.59% | 1.6759% | 71.12 |
+
+Both checkpoints were trained at 480px. The table uses
+the Day 17 controlled validation runs; the repeated Day 16
+detection metrics reproduce the Day 16 comparison, but
+inference timings vary across runs. Inference is the CPU
+forward-pass time per image, excluding pre/postprocessing.
+It does not establish a hardware-independent speed gain.
+
+### Class-Level Performance
+
+| Category | D16 / 320 | D16 / 480 | D17 / 320 | D17 / 480 |
+|----------|-----------|-----------|-----------|-----------|
+| Dent | 2.343062% | 1.483206% | 1.877874% | 1.799467% |
+| Scratch | 0.775180% | 0.580226% | 3.179428% | 3.132359% |
+| Crack | 0.050050% | 0.021012% | 0.269200% | 0.095774% |
+| Glass shatter | 66.418036% | 61.874213% | 69.665549% | 71.968388% |
+| Lamp broken | 13.215916% | 17.286699% | 23.834327% | 27.499744% |
+| Tire flat | 57.216308% | 60.065320% | 68.950932% | 73.068072% |
+
+Values are AP50-95 percentages, not per-class accuracy.
+Column labels show checkpoint day / evaluation resolution.
+
+### Interpretation
+
+At 480px evaluation, validation mAP50-95 increased from
+23.551779% to 29.593967% (+6.042188 pp, approximately
++25.65% relative). All six class AP50-95 values improved
+at this size. Recall increased from 23.70% to 34.87%,
+while precision decreased from 91.30% to 70.16%.
+At 320px, recall reached 36.12%, mAP50-95 was 27.96%,
+and weak-class mean AP50-95 reached 1.7755%; dent AP
+declined relative to Day 16 at this size.
+
+The Day 17 checkpoint at 480px is the best overall
+experimental configuration by validation mAP50-95.
+The same checkpoint at 320px has the highest recall
+and weak-class mean AP among the four Day 17 comparisons.
+The Day 16 checkpoint at 320px was marginally fastest
+in the Day 17 runs (42.47 ms/image versus 42.96 for Day 17).
+These timings reflect observed CPU performance, not a
+guaranteed speedup from increased training coverage.
+
+Weak-class mean AP50-95 is the unweighted mean for
+dent, scratch and crack. Although it increased, absolute
+weak-class AP remains very low and crack detection
+is still unreliable. The larger fraction increases the
+number of training images and, with fixed epochs,
+the number of training updates. The experiment does not
+isolate sample diversity from optimizer updates or establish
+across-seed robustness; only one run per fraction was tested.
+The 374-image independent test split remains reserved.
+
+### Generated Dataset-Linked Reports
+
+```text
+data/processed/evaluation/day17_training_coverage/
+    checkpoint_coverage_comparison.csv
+    checkpoint_per_class_comparison.csv
+    training_coverage_effect.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        training_coverage_effect.png
+        inference_time_comparison.png
+```
+
+The five charts were generated and reviewed.
+For configuration, training metrics and reproducibility
+commands, see docs/model.md and README.MD.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -1435,6 +1553,11 @@ and model selection, see docs/model.md and README.MD.
 - Day 16 improved validation AP in controlled comparisons,
   but dents, scratches and cracks still have very low AP.
   Only 10% of the training split and three epochs were used.
+- Day 17 increased training coverage to 20% and improved
+  validation mAP50-95, but weak-class AP remains below 2%
+  on average. Precision decreased and recall remains limited.
+  Only one run per fraction was tested; greater training
+  coverage also increases training updates.
 
 ---
 
@@ -1499,6 +1622,9 @@ The original dataset remains unchanged.
 - Original validation image and annotation counts verified.
 - Four overall results and 24 class-wise AP results generated.
 - Five training resolution charts generated and reviewed.
+- Increased 20% training coverage experiment completed.
+- Four overall, 24 class-wise and 22 coverage-effect records generated.
+- Five training coverage charts generated and reviewed.
 - Original dataset and independent test split preserved.
 
 ---
@@ -1509,7 +1635,7 @@ The original dataset remains unchanged.
 - Use confidence diagnostics to guide small-damage training experiments.
 - Investigate suitable data augmentation strategies.
 - Increase training coverage and duration in controlled experiments.
-- Repeat fixed-threshold diagnostics on the Day 16 checkpoint.
+- Repeat fixed-threshold diagnostics on the Day 17 checkpoint.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -1520,4 +1646,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 16 / 90**
+**Development Stage: Day 17 / 90**
