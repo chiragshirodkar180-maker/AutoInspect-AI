@@ -100,3 +100,17 @@ profiles:
     amp: false
     mosaic: 0.0
     patience: 5
+
+      # Day 20 - Reduced Scale Augmentation
+
+  cpu_pilot_480_20pct_6epochs_scale01:
+    name: cpu_pilot_480_20pct_6epochs_scale01
+    device: cpu
+    epochs: 6
+    imgsz: 480
+    batch: 2
+    fraction: 0.20
+    amp: false
+    mosaic: 0.0
+    scale: 0.1
+    patience: 5
