@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 18 / 90
-- Development history: Day 1 to Day 18
+- Development stage: Day 19 / 90
+- Development history: Day 1 to Day 19
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 18.
+describes the current state through Day 19.
 
 ## Day 1 - Development Environment Setup
 
@@ -1878,7 +1878,206 @@ by the visualizer.
 
 ---
 
-## Current Project Model Status - Day 18
+## Day 19 - Controlled Detection Diagnostics and Confidence Optimization
+
+### Objectives and Completed Tasks
+
+- Reused the previous diagnostic matcher and confidence score definitions.
+- Implemented compare_detection_diagnostics.py and visualize_detection_diagnostics.py.
+- Verified both checkpoints and the original validation class counts.
+- Completed a dry run, ten-image smoke test and full 2 x 2 comparison.
+- Swept twelve confidence thresholds per case (including four above 0.50).
+- Verified historical Day 15 baseline consistency.
+- Compared fixed-threshold errors, class recall and candidate operating points.
+- Generated and reviewed seven statistical visualization charts.
+- Preserved previous training checkpoints and independent test split.
+
+### Evaluation Settings and Method
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoints | Day 11 cpu_pilot best.pt; Day 18 cpu_pilot_480_20pct_6epochs best.pt |
+| Evaluation resolutions | 320 and 480 pixels for each checkpoint |
+| Dataset | Original validation split only |
+| Validation images / ground truths per case | 810 / 1744 |
+| Processing device | CPU |
+| Confidence settings | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50, 0.65, 0.75, 0.85, 0.90 |
+| Fixed comparison confidence | 0.25 |
+| Correct-match IoU / lower diagnostic IoU | 0.50 / 0.10 |
+| NMS IoU / maximum detections per image | 0.70 / 300 |
+| Additional training | None |
+
+Four cases use one inference pass per image at confidence 0.01,
+or 3240 image inference passes in the full comparison. At each
+higher threshold the retained post-NMS predictions are filtered
+by confidence and re-matched using the existing Day 14 class-aware,
+greedy one-to-one diagnostic matcher. A higher threshold does not
+trigger a separate forward pass. All cases use the same 810 images
+and original labels; dataset images, weights and older reports
+are unchanged.
+
+Pooled precision = TP / (TP + FP); pooled recall = TP / (TP + FN);
+pooled F1 = 2TP / (2TP + FP + FN). Pooled weak-class recall uses
+the combined 1406 dent, scratch and crack ground truths.
+Paired classification/localization errors contribute one FP and
+one FN. Unmatched ground truths are a distinct event subset of FN.
+The matcher, NMS and maximum-detection cap can affect the counts;
+zero denominators are recorded as zero by convention.
+
+The Day 11 at 320px results matched the historical Day 15
+baseline at the eight shared confidence thresholds. This verifies
+consistency of the saved aggregate detection counts, not independent
+test generalization. These fixed-threshold pooled diagnostics are
+not official Ultralytics validation precision/recall, AP or mAP.
+
+### Fixed Confidence Comparison (0.25)
+
+| Checkpoint / evaluation | Predictions | TP | FP | FN | Pooled precision | Pooled recall | Pooled F1 | Weak-class recall |
+|-------------------------|-------------|----|----|----|------------------|---------------|-----------|-------------------|
+| Day 11 / 320px | 684 | 195 | 489 | 1549 | 28.51% | 11.18% | 16.06% | 0.14% |
+| Day 11 / 480px | 1266 | 208 | 1058 | 1536 | 16.43% | 11.93% | 13.82% | 0.07% |
+| Day 18 / 320px | 826 | 383 | 443 | 1361 | 46.37% | 21.96% | 29.81% | 9.03% |
+| Day 18 / 480px | 1061 | 424 | 637 | 1320 | 39.96% | 24.31% | 30.23% | 10.53% |
+
+### Fixed-Confidence Class Recall (0.25)
+
+| Category | Validation annotations | D11 / 320 | D11 / 480 | D18 / 320 | D18 / 480 |
+|----------|------------------------|-----------|-----------|-----------|-----------|
+| Dent | 501 | 0.20% | 0.20% | 6.39% | 4.79% |
+| Scratch | 728 | 0.14% | 0.00% | 13.05% | 17.03% |
+| Crack | 177 | 0.00% | 0.00% | 0.00% | 0.00% |
+| Glass shatter | 135 | 92.59% | 94.81% | 89.63% | 91.85% |
+| Lamp broken | 141 | 14.89% | 17.73% | 59.57% | 69.50% |
+| Tire flat | 62 | 75.81% | 87.10% | 82.26% | 87.10% |
+
+### Fixed-Confidence Error Event Distribution (0.25)
+
+| Diagnostic error event | D11 / 320 | D11 / 480 | D18 / 320 | D18 / 480 |
+|------------------------|-----------|-----------|-----------|-----------|
+| Classification error | 89 | 125 | 43 | 59 |
+| Localization error | 11 | 4 | 64 | 88 |
+| Classification and localization error | 195 | 249 | 52 | 81 |
+| Extra overlapping prediction | 35 | 158 | 56 | 84 |
+| Unmatched prediction | 159 | 522 | 228 | 325 |
+| Missed ground truth | 1254 | 1158 | 1202 | 1092 |
+
+### Best Tested Pooled-F1 Operating Points
+
+| Checkpoint / evaluation | Confidence maximizing tested F1 | Pooled F1 | Pooled weak-class recall |
+|-------------------------|---------------------------------|-----------|--------------------------|
+| Day 11 / 320px | 0.50 | 16.62% | 0.14% |
+| Day 11 / 480px | 0.65 | 16.20% | 0.00% |
+| Day 18 / 320px | 0.20 | 30.42% | 11.66% |
+| Day 18 / 480px | 0.20 | 30.28% | 13.16% |
+
+The best threshold is selected among the twelve tested settings
+using the maximum pooled F1, breaking exact ties toward the
+higher threshold. These settings were selected on validation only.
+
+### Findings and Interpretation
+
+At the common 0.25 confidence and 480px evaluation size, Day 18
+versus Day 11 produced 216 more true positives (208 to 424),
+421 fewer false positives (1058 to 637) and 216 fewer false
+negatives (1536 to 1320). The pooled F1 rose from 13.82% to
+30.23%, or about 16.41 percentage points. At 320px, true
+positives rose from 195 to 383 and false positives decreased
+from 489 to 443; pooled F1 rose from 16.06% to 29.81%.
+
+At fixed confidence 0.25, Day 18 at 320px has higher pooled
+precision (46.37%) than Day 18 at 480px (39.96%). At 480px it
+has higher pooled recall (24.31%), F1 (30.23%) and weak-class
+recall (10.53%). Weak-class matches are 2, 1, 127 and 148
+respectively for the four cases in the table above.
+
+Dent, scratch and broken-lamp recall improved at both matched
+evaluation sizes, but glass-shatter recall decreased slightly;
+flat-tire recall improved at 320px and was unchanged at 480px.
+No crack ground truth was correctly matched at confidence 0.25
+in any configuration. This does not establish zero crack AP or
+zero crack recall at every other threshold.
+
+Classification-only and combined classification/localization errors
+decreased at both matched sizes, while localization-only errors
+increased (11 to 64 at 320px, and 4 to 88 at 480px). Missed
+ground truth remains the largest error category across all cases.
+The diagnostic event counts depend on the matcher and retained
+predictions; they do not establish a single cause of the failures.
+
+Both Day 18 configurations maximized tested pooled F1 at 0.20.
+Day 18 at 320px gave the highest tested pooled F1 (30.42%);
+Day 18 at 480px gave 30.28% with higher weak-class recall
+(13.16% versus 11.66%) at those respective optimal-F1 points.
+At 480px, the best tested F1 increased from 16.20% to 30.28%
+(+14.08 pp using displayed values), with different selected
+confidence thresholds. This is distinct from the fixed-0.25
+comparison. Very low thresholds increase recall but generate more
+false positives; very high thresholds suppress weak-class recall.
+
+These results favor the Day 18 checkpoint for continued
+development. Its 480px evaluation remains the best experimental
+configuration by Day 18 validation mAP50-95 (33.89%). Day 19
+establishes candidate diagnostic operating points, not new model
+weights, a new mAP result or a final deployment threshold.
+The models are not yet reliable for unattended inspection.
+The reserved 374-image test split remains untouched.
+
+### Generated Reports and Charts
+
+```text
+data/processed/evaluation/
+    day19_detection_diagnostics/
+        checkpoint_threshold_comparison.csv
+        per_class_threshold_comparison.csv
+        error_type_comparison.csv
+        fixed_threshold_comparison.csv
+        fixed_threshold_effect.csv
+        best_operating_points.csv
+        fixed_threshold_error_events.csv
+        experiment_settings.json
+        error_examples/
+        charts/
+            confidence_threshold_metrics.png
+            precision_recall_operating_points.png
+            fixed_threshold_metrics.png
+            fixed_threshold_detection_counts.png
+            fixed_threshold_class_recall.png
+            fixed_threshold_error_distribution.png
+            best_operating_points.png
+```
+
+The evaluator generated 48 overall threshold records, 288
+per-class records, 336 error-type records, four fixed-threshold
+records, eight fixed-threshold effect rows and four best-operating
+point rows, plus fixed-threshold error events and annotated
+examples. All seven charts were generated and reviewed.
+
+The summary values here are from the labeled charts and terminal
+output, reported to two decimal places where applicable. Complete
+threshold-by-threshold values, per-class counts and timing details
+are retained in the local CSV and JSON reports; unreported
+individual values have not been estimated from chart curves.
+
+### Reproduction Commands
+
+```powershell
+python scripts/compare_detection_diagnostics.py --dry-run
+python scripts/compare_detection_diagnostics.py --limit 10
+python scripts/compare_detection_diagnostics.py
+python scripts/visualize_detection_diagnostics.py
+```
+
+The dry run checks the named checkpoints, validation images and
+label counts without running inference. The optional smoke test
+writes a separate directory. The full comparison preserves earlier
+runs; repeated runs use timestamped directories. Use --run-dir with
+the visualizer to select a nondefault full evaluation directory.
+The visualizer checks count reconciliation, report completeness and
+the selected operating points before drawing charts.
+
+---
+
+## Current Project Model Status - Day 19
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -1924,6 +2123,13 @@ by the visualizer.
 - Highest recall in Day 18 comparison: Day 18 at 320px (41.35%).
 - Highest weak-class mean AP in Day 18 comparison: Day 18 at 480px (4.1185%).
 - Fastest measured inference in Day 18 comparison: Day 17 at 320px (45.05 ms/image).
+- Controlled 2 x 2 Day 11/Day 18 diagnostic comparison completed.
+- Twelve confidence thresholds evaluated per case on 810 images.
+- Historical Day 15 baseline consistency check matched.
+- Fixed-confidence detection errors and per-class recall analyzed.
+- Best tested pooled F1: Day 18 at 320px, confidence 0.20 (30.42%).
+- Day 18 at 480px, confidence 0.20: pooled F1 30.28%, weak-class recall 13.16%.
+- Seven detection diagnostic charts generated and reviewed.
 - Earlier checkpoints retained for comparison.
 - Full-dataset training pending.
 - Independent reserved-test evaluation pending.
@@ -1938,8 +2144,12 @@ by the visualizer.
 - Day 15 diagnostics on Day 11 found pooled recall of 10.38%,
   pooled F1 of 16.62%, and weak-class recall of 0.14% at
   confidence 0.50. These are not mAP metrics or Day 17/18 results.
-- The Day 18 checkpoint requires separate fixed-threshold diagnostics.
-- Thresholds above 0.50 remain untested.
+- Day 19 fixed-confidence diagnostics improved pooled F1,
+  but at confidence 0.25 crack recall remained zero in all cases.
+  At the best tested Day 18 / 480px pooled-F1 point (0.20),
+  weak-class recall was only 13.16%. Operating points were
+  selected using validation data; no independent test or
+  production reliability has been established.
 - Experimental training used limited subsets
   and very few epochs.
 - Higher-resolution training improved mAP but only one
@@ -1971,7 +2181,7 @@ by the visualizer.
 - Investigate additional operating points where useful.
 - Investigate small and thin damage detection.
 - Evaluate suitable augmentation strategies.
-- Repeat error and confidence analysis on the Day 18 checkpoint.
+- Use the Day 19 error and confidence findings in controlled weak-class experiments.
 - Study training coverage, duration and suitable augmentation.
 - Increase training dataset coverage and duration.
 - Compare new checkpoints using common
@@ -1999,4 +2209,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 18 / 90**
+**Development Stage: Day 19 / 90**
