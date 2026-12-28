@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 21 / 90
-- Development history: Day 1 to Day 21
+- Development stage: Day 22 / 90
+- Development history: Day 1 to Day 22
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 21.
+describes the current state through Day 22.
 
 ## Day 1 - Development Environment Setup
 
@@ -2463,7 +2463,208 @@ The visualizer does not train the model or run inference.
 
 ---
 
-## Current Project Model Status - Day 21
+## Day 22 - Weak-Class Failure and Crack Detection Analysis
+
+### Objective and Controlled Setup
+
+Investigate whether weak-class detection failures, especially cracks,
+are associated with low confidence, incorrect classification, poor
+localization and projected bounding-box dimensions. Day 22 reuses the
+Day 20 checkpoint; it does not introduce a new model.
+
+| Parameter | Setting |
+|-----------|---------|
+| Checkpoint | Day 20 cpu_pilot_480_20pct_6epochs_scale01 best.pt |
+| Training conditions | 480px, six CPU epochs, 20% fraction, scale 0.1 |
+| Evaluation size | 480px |
+| Dataset | Original validation split only |
+| Validation images / annotations | 810 / 1744 |
+| Dent / scratch / crack annotations | 501 / 728 / 177 |
+| Other classes | 135 glass shatter, 141 lamp broken, 62 tire flat |
+| Confidence thresholds | 0.01, 0.05, 0.10, 0.20, 0.25 |
+| Correct-match IoU / lower diagnostic IoU | 0.50 / 0.10 |
+| NMS IoU / max detections | 0.70 / 300 per image |
+| Device | CPU |
+| Training / label changes | None |
+| Day 21 baseline check | Match |
+
+Inference obtains retained post-NMS detections at minimum confidence
+0.01 once per image. Higher confidence settings filter these retained
+detections and re-run the existing Day 14 class-aware one-to-one
+matcher. The Day 15 pooled metric definitions are reused. For every
+threshold, each ground truth receives exactly one diagnostic event.
+False-positive counts are based on predicted classes, while recall is
+based on ground-truth classes. The paired classification/localization
+events may contribute both a false positive and a false negative.
+The retained detections are not raw pre-NMS output.
+
+The dry run and 10-image smoke test succeeded. All five full-run
+overall and class count comparisons matched the corresponding Day 21
+Day 20 / 480px records. The visualizer reconciled 5 overall rows,
+30 class rows, 8720 per-annotation records (1744 x 5), 200 size-stratum
+rows and 177 crack transition rows. Seven charts were generated
+and reviewed. This is a fixed-confidence diagnostic experiment,
+not new AP/mAP evaluation or independent test evidence.
+
+### Crack Confidence Sensitivity
+
+| Confidence | Crack TP / GT | Crack FP | Crack recall | Crack diagnostic precision |
+|------------|---------------|----------|--------------|----------------------------|
+| 0.01 | 30 / 177 | 1442 | 16.95% | 2.04% |
+| 0.05 | 9 / 177 | 96 | 5.08% | 8.57% |
+| 0.10 | 4 / 177 | 15 | 2.26% | 21.05% |
+| 0.20 | 0 / 177 | 1 | 0.00% | 0.00% |
+| 0.25 | 0 / 177 | 0 | 0.00% | Undefined (no crack predictions) |
+
+The precision column is calculated as TP / (TP + FP) from the reported
+counts, rather than an official Ultralytics validation metric.
+At 0.01, 30 correct crack matches are accompanied by 1442 false
+positive crack predictions. The much lower false-positive counts at
+higher thresholds come with a substantial loss of recall.
+At the Day 21 best tested pooled-F1 operating point (0.20), crack
+recall is still zero. No predicted crack survives at 0.25.
+
+### Crack Recovery and Diagnostic Errors
+
+| Highest tested correct-match confidence | Unique crack annotations |
+|-----------------------------------------|--------------------------|
+| 0.01 | 21 |
+| 0.05 | 5 |
+| 0.10 | 4 |
+| 0.20 | 0 |
+| 0.25 | 0 |
+| Never correctly matched | 147 |
+| Total | 177 |
+
+Only 30 of 177 crack annotations (16.95%) were correctly matched
+at any tested confidence. The remaining 147 (83.05%) were never
+correctly matched. The highest tested correct-match confidence is
+a per-annotation diagnostic category, not an individual raw model score.
+
+| Ground-truth diagnostic outcome | Confidence 0.01 | Confidence 0.05 | Confidence 0.25 |
+|---------------------------------|-----------------|-----------------|-----------------|
+| True positive | 30 | 9 | 0 |
+| Classification error | 22 | 10 | 2 |
+| Localization error | 37 | 12 | 0 |
+| Classification + localization error | 33 | 39 | 5 |
+| Missed ground truth | 55 | 107 | 170 |
+| Total | 177 | 177 | 177 |
+
+The counts at 0.01 and 0.05 come from the labeled error chart;
+0.25 values come from terminal output. All 177 cracks are false
+negatives at 0.25; 170 are specifically missed-ground-truth events,
+while 7 are paired diagnostic errors. The distinction is important:
+the missed-ground-truth event count is not the total FN count.
+At 0.25, 170 / 177 (96.05%) are unpaired missed ground truths.
+
+### Size-Stratified Weak-Class Recall
+
+Projected dimensions use aspect-ratio-preserving scaling to the
+requested 480px input size. A small ground-truth box has projected
+area below 1024 square pixels; a thin box has a projected shorter
+side below 16 pixels. These are project-specific diagnostic boundaries,
+not official COCO size AP definitions or physical damage severity.
+Small and thin strata are separate comparisons and may overlap.
+
+The entries show correct matches / number of ground truths
+(recall percentage). Counts at 0.01 are taken from the two labeled
+size-stratified charts; counts at 0.25 are from the terminal output.
+
+| Category | Projected area (px^2) | Confidence 0.01 | Confidence 0.25 |
+|----------|----------------|-----------------|-----------------|
+| Dent | >= 1024 | 237/475 (49.89%) | 47/475 (9.89%) |
+| Dent | < 1024 | 1/26 (3.85%) | 0/26 (0.00%) |
+| Scratch | >= 1024 | 425/696 (61.06%) | 151/696 (21.70%) |
+| Scratch | < 1024 | 7/32 (21.88%) | 1/32 (3.12%) |
+| Crack | >= 1024 | 14/102 (13.73%) | 0/102 (0.00%) |
+| Crack | < 1024 | 16/75 (21.33%) | 0/75 (0.00%) |
+
+| Category | Projected shorter side (px) | Confidence 0.01 | Confidence 0.25 |
+|----------|----------------|-----------------|-----------------|
+| Dent | >= 16 | 238/491 (48.47%) | 47/491 (9.57%) |
+| Dent | < 16 | 0/10 (0.00%) | 0/10 (0.00%) |
+| Scratch | >= 16 | 430/709 (60.65%) | 152/709 (21.44%) |
+| Scratch | < 16 | 2/19 (10.53%) | 0/19 (0.00%) |
+| Crack | >= 16 | 23/122 (18.85%) | 0/122 (0.00%) |
+| Crack | < 16 | 7/55 (12.73%) | 0/55 (0.00%) |
+
+
+At confidence 0.25, only one of the 133 small weak-class annotations
+was correctly matched (one scratch), and none of the 84 thin
+weak-class annotations was correctly matched. These two groups
+may overlap and must not be added as independent counts.
+Dent and scratch recall is lower for the smaller and thinner strata.
+Crack recall is zero in both size groups at 0.25.
+At confidence 0.01, small cracks (16/75) actually have higher
+observed recall than larger cracks (14/102); thinner cracks (7/55)
+have lower observed recall than the longer-short-side group (23/122).
+The geometry scatter plot also shows failures among larger cracks.
+Thus size alone is not an adequate explanation. Stratum sizes differ
+and some groups are small, so these associations are descriptive.
+
+### Interpretation and Next Experiment
+
+The confidence sweep identifies a trade-off between crack recall
+and false positives; lowering confidence alone does not solve this
+failure. The minimum-confidence best-overlap histogram shows many
+crack annotations with low IoU to retained crack predictions, and
+different distributions for same-class and any-class predictions.
+This independent best IoU is not the one-to-one matching result,
+nor evidence about pre-NMS predictions. The plotted distributions
+are qualitative here; unlabeled bin counts and curve values have
+not been estimated.
+
+Keep Day 20 / 480px as the best current experimental checkpoint by
+validation mAP50-95 (34.05%); Day 21's best tested pooled F1 is still
+33.60% at confidence 0.20. No new general-purpose operating point
+or production threshold was established on Day 22. The next
+recommended controlled experiment is to audit weak-class training
+representation and investigate a crack-focused training strategy,
+with the same original validation split and preserved reserved
+test split. These findings do not establish the causes of failures
+or guarantee that a specific training change will improve them.
+
+### Generated Local Reports and Charts
+
+```text
+data/processed/evaluation/day22_weak_class_failures/
+    ground_truth_details.csv
+    size_stratified_recall.csv
+    threshold_summary.csv
+    per_class_threshold_summary.csv
+    crack_threshold_transitions.csv
+    experiment_settings.json
+    crack_examples/
+    charts/
+        weak_class_confidence_recall.png
+        crack_error_breakdown.png
+        weak_class_area_recall.png
+        weak_class_thin_recall.png
+        crack_confidence_recovery.png
+        crack_best_overlap_distribution.png
+        crack_geometry_vs_detection.png
+```
+
+### Reproduction Commands
+
+```powershell
+python scripts/analyze_weak_class_failures.py --dry-run
+python scripts/analyze_weak_class_failures.py --limit 10
+python scripts/analyze_weak_class_failures.py
+python scripts/visualize_weak_class_failures.py
+```
+
+The optional smoke test uses the first ten sorted validation images
+and writes a separate report directory. The full run preserves any
+existing output directory by using a timestamped directory when needed.
+Use --run-dir with the visualizer to select a different completed full
+run; --baseline-dir selects a different compatible full Day 21 report
+directory for analysis. The visualizer does not run inference or train
+the model.
+
+---
+
+## Current Project Model Status - Day 22
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -2531,6 +2732,16 @@ The visualizer does not train the model or run inference.
   and reduced false positives by 58 and false negatives by 43.
 - At 320px, fixed-confidence pooled F1 declined by 1.97 pp.
 - Crack recall remained zero at 480px and confidence 0.25.
+- Day 22: audited weak-class detection failures using the Day 20 checkpoint
+  at 480px across five confidence thresholds; Day 21 baseline matched.
+- Verified 8720 per-annotation records, 200 size-stratified records,
+  177 crack transitions and seven visualization charts.
+- Crack recall reached 16.95% at confidence 0.01, with 1442 false
+  positive crack predictions; it was zero at 0.20 and 0.25.
+- Only 30 of 177 cracks were correctly matched at any tested threshold.
+- None of the 84 thin weak-class annotations was correctly matched
+  at confidence 0.25; size alone does not explain crack failures.
+- No retraining, new dataset subsets or label changes; reserved test split preserved.
 - Earlier checkpoints retained for comparison.
 - Full-dataset training pending.
 - Independent reserved-test evaluation pending.
@@ -2585,6 +2796,16 @@ The visualizer does not train the model or run inference.
   At 320px, fixed-confidence F1 declined. Validation threshold
   selection does not establish independent test performance or
   production reliability.
+- Day 22 crack diagnostics found 30/177 correct matches at confidence
+  0.01 with 1442 crack false positives (2.04% diagnostic precision);
+  147/177 cracks were never correctly matched at any tested threshold.
+  At confidence 0.25, 170/177 crack GTs were unpaired missed events,
+  and seven were paired errors. None of the 84 thin weak-class GTs was
+  correctly matched at that threshold. Larger cracks also failed,
+  and low-confidence small-crack recall exceeded larger-crack recall.
+  These are descriptive validation diagnostics of one checkpoint,
+  not proof that damage size, confidence, or data representation
+  causes the failure. They cannot establish production readiness.
 - CPU hardware limits experiment scale.
 - GPU training configurations are not yet verified.
 - Bounding box detection does not provide
@@ -2596,11 +2817,11 @@ The visualizer does not train the model or run inference.
 
 - Use confidence sensitivity findings to guide controlled
   small-damage training experiments.
-- Investigate Day 21 weak-class detection failures, especially missed cracks.
-- Compare damage-size and bounding-box characteristics of matched and missed targets.
+- Audit training-data representation of crack, dent and scratch annotations.
+- Plan controlled crack-focused training experiments based on Day 22 diagnostics.
 - Investigate small and thin damage detection.
 - Evaluate further augmentation strategies and size-stratified performance.
-- Use Day 19 and Day 21 error and confidence findings in controlled weak-class experiments.
+- Use Day 19, Day 21 and Day 22 diagnostics in controlled weak-class experiments.
 - Study training coverage, duration and suitable augmentation.
 - Increase training dataset coverage and duration.
 - Compare new checkpoints using common
@@ -2628,4 +2849,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 21 / 90**
+**Development Stage: Day 22 / 90**
