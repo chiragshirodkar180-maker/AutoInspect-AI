@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 22 / 90
-- Development History: Day 1 to Day 22
+- Development Stage: Day 23 / 90
+- Development History: Day 1 to Day 23
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 22.
+experiments from Day 1 through Day 23.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -2161,6 +2161,152 @@ the model.
 
 ---
 
+## Day 23 - Training Dataset Representation Audit
+
+### Objective and Method
+
+Day 22 found persistent crack detection failures even at very low confidence,
+motivating an audit of training-subset representation rather than another
+threshold adjustment. Day 23 used only the original TRAIN split: 2,816
+images and 6,211 raw YOLO annotation rows. No new subset was created;
+validation and reserved test images and annotations were not scanned or
+modified. No inference, training or weight changes were performed.
+
+The audit read the Day 20 args.yaml and checked the installed Ultralytics
+8.4.251 BaseDataset.get_img_files implementation. For the 0.2 float fraction,
+the loader sorts accepted image paths lexicographically and takes the
+first max(1, round(N * fraction)) paths. The current on-disk candidate
+subset was therefore the first 563 sorted paths, not a randomly sampled
+20% subset. Seed 42 does not randomize this initial path truncation.
+The first and last selected names were 000001.jpg and 000800.jpg.
+Day 20 settings were six epochs, 480px nominal image size, scale 0.1,
+fraction 0.2 and seed 42. The audit does not establish the exact
+historical effective training samples after loader checks or augmentation.
+
+### Dataset Coverage
+
+| Group | Images | Raw annotations | Weak-class rows |
+|---|---:|---:|---:|
+| Full training | 2,816 | 6,211 | 5,017 |
+| Reconstructed pilot | 563 | 1,191 | 828 |
+| Unselected | 2,253 | 5,020 | 4,189 |
+
+Actual image coverage: 19.9929%; total annotation coverage: 19.18%.
+
+| Class | Full rows | Pilot rows | Annotation coverage | Full images containing class | Pilot images containing class |
+|---|---:|---:|---:|---:|---:|
+| Dent | 1,806 | 336 | 18.60% | 1,242 | 206 |
+| Scratch | 2,560 | 383 | 14.96% | 1,507 | 222 |
+| Crack | 651 | 109 | 16.74% | 434 | 75 |
+| Glass shatter | 475 | 143 | 30.11% | 469 | 143 |
+| Lamp broken | 494 | 120 | 24.29% | 489 | 118 |
+| Tire flat | 225 | 100 | 44.44% | 219 | 97 |
+
+Coverage is selected rows divided by full training rows for a class.
+An image can contain multiple damage categories; counts of images
+containing individual classes are not mutually exclusive.
+
+| Group | Pilot / full annotation rows | Coverage |
+|---|---:|---:|
+| Weak (dent, scratch, crack) | 828 / 5,017 | 16.50% |
+| Other (glass shatter, lamp broken, tire flat) | 363 / 1,194 | 30.40% |
+
+All three weak classes fall below the 19.99% image fraction benchmark;
+the remaining three exceed it. Tire flat is strongly overrepresented
+relative to its full-training count, while scratch has the lowest
+proportional coverage despite being the most abundant training class.
+The cumulative annotation plot confirms that sorted image order is
+nonuniform by class. This is a descriptive representation mismatch,
+not a statistical test or proof of why the detector fails.
+
+### Weak-Class Geometry Coverage
+
+Box dimensions use a nominal isotropic projection to 480px before
+augmentation. Small means area below 1,024 px²; thin means shorter
+side below 16 px. These are separate, potentially overlapping bins.
+
+| Class | Small: pilot / full | Small coverage | Other area coverage | Thin: pilot / full | Thin coverage | Other shorter-side coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| Dent | 30 / 98 | 30.61% | 306 / 1708 (17.92%) | 17 / 54 | 31.48% | 319 / 1752 (18.21%) |
+| Scratch | 35 / 187 | 18.72% | 348 / 2373 (14.66%) | 18 / 118 | 15.25% | 365 / 2442 (14.95%) |
+| Crack | 44 / 259 | 16.99% | 65 / 392 (16.58%) | 33 / 184 | 17.93% | 76 / 467 (16.27%) |
+
+Small and thin dent bins have higher coverage than their complementary
+bins. Crack coverage is below the overall image fraction in both
+size stratifications, but small and thin crack coverage is not lower
+than their complementary bins. Thus the representation issue is not
+exclusively a small- or thin-object sampling problem. Projected box
+geometry is not physical damage size, crack width or severity.
+
+### Verification and Findings
+
+- Duplicate annotation rows: 0; out-of-bounds boxes: 0; orphan labels: 0.
+- Verified three group, 18 class, 72 size, 2,816 image and 6,211 annotation rows.
+- Selected candidate manifest SHA256 consistency check matched.
+- Both dry runs and full scripts completed successfully; seven charts generated.
+- Image headers and label syntax were checked; full image decoding,
+  duplicate image content, annotation completeness and semantic label
+  quality were not established.
+- Candidate coverage concerns raw annotation rows, not necessarily
+  effective training targets after filtering and augmentation.
+- No change in measured model performance: Day 20 remains the best
+  tested checkpoint by validation mAP50-95 (34.05%), and the Day 21
+  best tested pooled F1 remains 33.60% at 480px, confidence 0.20.
+- Day 22 crack recall remains 0% at 0.20 and 0.25, and only 16.95%
+  at 0.01 with 1,442 crack false positives.
+
+### Generated Reports and Charts
+
+```text
+data/processed/evaluation/day23_training_dataset_audit/
+    group_summary.csv
+    class_coverage.csv
+    size_distribution.csv
+    image_manifest.csv
+    annotation_geometry.csv
+    experiment_settings.json
+    charts/
+        class_annotation_coverage.png
+        selected_vs_unselected_annotations.png
+        class_annotation_composition.png
+        class_image_and_annotation_coverage.png
+        weak_class_geometry_coverage.png
+        weak_vs_other_annotation_coverage.png
+        sorted_order_annotation_accumulation.png
+```
+
+### Reproduction Commands
+
+```powershell
+python scripts/audit_training_dataset.py --dry-run
+python scripts/audit_training_dataset.py
+python scripts/visualize_training_dataset_audit.py --dry-run
+python scripts/visualize_training_dataset_audit.py
+```
+
+The audit reconstructs candidate training paths and reads original training
+image headers and labels. The visualizer validates audit reports without
+inference or training; use --report-dir for a different report directory.
+Dry runs create no reports or charts, respectively. The default full runs
+write into the Day 23 output directory, so retain a copy of the original
+reports before rerunning if historical results must be preserved.
+
+### Next Experiment
+
+Plan a deterministic, explicit class-aware selection of exactly 563
+unique original training images, with all six classes represented.
+Assess class and geometry coverage before training. For a later
+controlled comparison, use the explicit manifest with fraction 1.0
+(to avoid another truncation), the same initial pretrained weights,
+480px, six epochs, seed 42 and Day 20 scale 0.1, and hold all other
+training and validation settings constant where possible. Compare
+overall and per-class AP, fixed-confidence diagnostics and weak-class
+recall against Day 20. Maintain original splits and reserve test data
+for independent final evaluation. This is a proposed experiment;
+improvements have not yet been demonstrated.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -2233,6 +2379,12 @@ the model.
   These are descriptive validation diagnostics of one checkpoint,
   not proof that damage size, confidence, or data representation
   causes the failure. They cannot establish production readiness.
+
+- Day 23 found nonuniform sorted-path pilot representation: all three
+  weak classes had less than 20% annotation coverage, compared with
+  30.40% pooled coverage of the other classes. This is based on a
+  current on-disk reconstruction, not a saved historical manifest or
+  effective augmented targets; the audit cannot establish causation.
 
 ---
 
@@ -2335,6 +2487,12 @@ The original dataset remains unchanged.
 - None of the 84 thin weak-class annotations was correctly matched
   at confidence 0.25; size alone does not explain crack failures.
 - No retraining, new dataset subsets or label changes; reserved test split preserved.
+- Day 23 training-only representation audit completed: 563 / 2,816
+  candidate images, 1,191 / 6,211 annotation rows.
+- Verified current sorted-path truncation rule and manifest SHA256.
+- Weak-class annotation coverage 16.50%, other-class coverage 30.40%.
+- Seven training representation charts generated and reviewed.
+- No retraining, inference, label changes or validation/test scans.
 - Original dataset and independent test split preserved.
 
 ---
@@ -2346,7 +2504,7 @@ The original dataset remains unchanged.
 - Investigate further augmentation strategies and size-stratified detection.
 - Increase training coverage and duration in controlled experiments.
 - Use Day 19, Day 21 and Day 22 diagnostics to guide controlled small-damage experiments.
-- Audit crack, dent and scratch representation in the training split and experimental subsets.
+- Prepare a deterministic 563-image class-aware training manifest and audit coverage before training.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -2357,4 +2515,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 22 / 90**
+**Development Stage: Day 23 / 90**
