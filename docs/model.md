@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 23 / 90
-- Development history: Day 1 to Day 23
+- Development stage: Day 24 / 90
+- Development history: Day 1 to Day 24
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 23.
+describes the current state through Day 24.
 
 ## Day 1 - Development Environment Setup
 
@@ -2810,7 +2810,210 @@ improvements have not yet been demonstrated.
 
 ---
 
-## Current Project Model Status - Day 23
+## Day 24 - Class-Aware Training Subset Selection
+
+### Objective and Controlled Design
+
+Day 23 identified unequal representation in the current sorted-path
+reconstruction of the Day 20 pilot. Day 24 created a deterministic
+class-aware selection using the original TRAIN split only. The goal
+was proportional coverage of the original training distribution and
+weak-class geometry at the same image budget, not equal annotation
+counts per class or oversampling by duplication.
+
+All three candidate subsets contain 563 unique images out of 2,816
+(19.9929%), drawn from the same 6,211 original training annotation rows:
+
+- Day 20 sorted: current reconstruction of the historical fraction-based
+  pilot, taking the first 563 sorted paths.
+- Seeded random: a random selection of 563 training images (seed 42).
+- Day 24 class-aware: same-budget selection optimized with 100,000
+  seeded swap proposals, accepting 108 swaps.
+
+Ultralytics version: 8.4.251. The training-only objective uses weighted
+squared relative deviation from proportional feature targets (target =
+full feature count × 563 / 2,816). Features include annotation counts
+for each class (weights 5 for dent, scratch and crack; 4 for the other
+classes), image counts containing each class (weight 2), small and
+thin weak-class annotation counts (weight 1 each) and empty-label
+image count (weight 1). Lower scores mean closer agreement with
+these specified representation targets; the score is not a training
+loss or detection metric. This is a seeded heuristic, not proof of
+a globally optimal subset.
+
+### Same-Budget Class Annotation Coverage
+
+| Damage class | Full train rows | Day 20 sorted | Seeded random | Day 24 class-aware |
+|---|---:|---:|---:|---:|
+| Dent | 1,806 | 336 (18.60%) | 374 (20.71%) | 361 (19.99%) |
+| Scratch | 2,560 | 383 (14.96%) | 454 (17.73%) | 512 (20.00%) |
+| Crack | 651 | 109 (16.74%) | 135 (20.74%) | 130 (19.97%) |
+| Glass shatter | 475 | 143 (30.11%) | 85 (17.89%) | 95 (20.00%) |
+| Lamp broken | 494 | 120 (24.29%) | 106 (21.46%) | 99 (20.04%) |
+| Tire flat | 225 | 100 (44.44%) | 46 (20.44%) | 45 (20.00%) |
+
+Coverage is the number of selected raw annotation rows for each class
+divided by the corresponding full-training count. All Day 24 class
+annotation coverages fall between 19.97% and 20.04%. Scratch and crack
+counts improve relative to the Day 20 reconstruction; glass shatter,
+lamp broken and tire flat counts decrease toward proportional coverage.
+
+### Subset Summary
+
+| Metric | Day 20 sorted | Seeded random | Day 24 class-aware |
+|---|---:|---:|---:|
+| Unique training images | 563 | 563 | 563 |
+| Raw annotation rows | 1,191 | 1,200 | 1,242 |
+| Overall annotation coverage | 19.18% | 19.32% | 20.00% |
+| Weak-class rows (dent, scratch, crack) | 828 | 963 | 1,003 |
+| Weak-class coverage (of 5,017 rows) | 16.50% | 19.19% | 19.99% |
+| Other-class rows | 363 | 237 | 239 |
+| Other-class coverage (of 1,194 rows) | 30.40% | 19.85% | 20.02% |
+| Empty-label images | 0 | 0 | 0 |
+| Shared with Day 20 reconstructed manifest | 563 | 118 | 121 |
+| Representation objective (lower is better) | 12.194780 | 0.322824 | 0.002448 |
+
+Day 24 includes 51 more raw annotation rows and 175 more weak-class
+rows than the reconstructed Day 20 subset (+21.14% relative weak-class
+row count), with no increase in the unique image count. It includes
+442 images outside the reconstructed Day 20 subset and retains 121.
+The random comparator already improves proportional representation
+relative to sorted paths; optimization further reduces the chosen
+representation error. Neither comparison measures model accuracy.
+
+### Class Image Coverage
+
+| Class | Day 20 sorted | Seeded random | Day 24 class-aware |
+|---|---:|---:|---:|
+| Dent | 16.59% | 21.26% | 19.97% |
+| Scratch | 14.73% | 18.91% | 20.04% |
+| Crack | 17.28% | 20.97% | 19.82% |
+| Glass shatter | 30.49% | 18.12% | 20.26% |
+| Lamp broken | 24.13% | 21.68% | 20.04% |
+| Tire flat | 44.29% | 20.09% | 19.63% |
+
+These ratios compare the selected images containing a given class
+with all training images containing that class. An image may contain
+multiple classes, so the ratios are not disjoint image shares.
+
+### Weak-Class Geometry Coverage
+
+Nominal 480px projected bounding boxes: small = area below 1,024 px²;
+thin = shorter side below 16 px. These bins can overlap and do not
+measure physical damage size, width or severity.
+
+| Class | Geometry | Day 20 selected / full | Day 24 selected / full |
+|---|---|---:|---:|
+| Dent | Small | 30 / 98 (30.61%) | 20 / 98 (20.41%) |
+| Dent | Thin | 17 / 54 (31.48%) | 11 / 54 (20.37%) |
+| Scratch | Small | 35 / 187 (18.72%) | 37 / 187 (19.79%) |
+| Scratch | Thin | 18 / 118 (15.25%) | 24 / 118 (20.34%) |
+| Crack | Small | 44 / 259 (16.99%) | 52 / 259 (20.08%) |
+| Crack | Thin | 33 / 184 (17.93%) | 37 / 184 (20.11%) |
+
+Small and thin scratch/crack counts rise relative to Day 20, while
+small and thin dent counts decline to approximately proportional
+coverage. No conclusion about future detection performance follows
+from these coverage changes.
+
+### Manifest and Verification
+
+- Day 23 report and candidate manifest consistency checks matched.
+- Original training headers, labels and geometry were rechecked
+  against the Day 23 reports in the full subset generation run.
+- Dry-run and full-run selected relative manifest SHA256 matched:
+  `3966c5ec40d51d4111867e2a62b8056a89047462a15dad5f37249f500ae447f6`.
+- The installed loader verified exactly 563 unique training images
+  from the explicit list.
+- Nine generated report/manifest/configuration files were checked
+  for consistency; the visualization validates three subset summaries,
+  18 class rows, 72 geometry rows, 57 objective-feature rows and
+  2,816 image-selection rows.
+- Seven charts were generated and reviewed after successful visualization.
+- No training, inference or weight changes were made; the original
+  image/label files and validation/test splits were preserved. Validation
+  and reserved test images/labels were not scanned for subset selection.
+
+### Generated Reports and Charts
+
+```text
+data/processed/evaluation/day24_class_aware_subset/
+    subset_summary.csv
+    class_coverage.csv
+    geometry_coverage.csv
+    objective_features.csv
+    image_selection.csv
+    experiment_settings.json
+    selected_images_relative.txt
+    train_class_aware.txt
+    data_class_aware.yaml
+    charts/
+        class_annotation_coverage.png
+        class_image_coverage.png
+        annotation_composition.png
+        weak_vs_other_coverage.png
+        weak_class_geometry_coverage.png
+        representation_objective.png
+        subset_image_overlap.png
+```
+
+### Reproduction Commands
+
+```powershell
+python scripts/create_class_aware_subset.py --dry-run
+python scripts/create_class_aware_subset.py
+python scripts/visualize_class_aware_subset.py --dry-run
+python scripts/visualize_class_aware_subset.py
+```
+
+Run from the project root with the existing environment activated and
+the Day 23 audit reports present. Dry runs create no outputs.
+Preserve existing reports; the visualizer rejects an existing output
+directory by default. A separate report or chart output directory can be
+specified using its --report-dir or --output-dir option.
+
+The generated data_class_aware.yaml points to the explicit training
+list and retains the original validation/test paths and six class IDs.
+The loader list contains machine-local paths; regenerate it if the
+dataset moves. Keep the relative manifest and its SHA256 for identity
+verification. Do not commit local datasets, generated reports,
+absolute-path manifests or weights.
+
+### Limitations and Next Experiment
+
+Day 24 optimizes representation of the original training distribution,
+not semantic annotation quality, globally optimal sampling, or
+equal class frequencies. Header/label/geometry checks do not establish
+full image-byte identity or semantic label correctness. The images
+and raw annotation counts differ between samples, despite the same
+image budget; effective training targets can differ after loader
+filtering and augmentation.
+
+Day 25 will test the new manifest by training a fresh YOLO11n pilot
+from the same initial pretrained checkpoint, not by fine-tuning the
+Day 20 checkpoint. Use the generated YAML, fraction 1.0 (use all 563
+listed images; fraction 0.2 would truncate the list again), 480px,
+six epochs, seed 42, scale 0.1, CPU, and all remaining Day 20 settings
+as closely as possible. Verify actual arguments, loaded image count
+and dataset identity; retain a separate new run directory. Compare
+checkpoint performance at 320px and 480px on the unchanged validation
+split (810 images / 1,744 annotations), including overall/per-class
+AP, weak-class mean AP and matched diagnostic recall/F1 at common
+confidence and IoU settings. A seeded random training control and
+additional seeds would strengthen interpretation if compute allows.
+Reserve the independent test split for final evaluation.
+
+No new detection result is available on Day 24. Day 20 remains the
+highest tested validation mAP50-95 checkpoint (34.05% at 480px;
+weak-class mean AP50-95 5.1501%). The best previously tested diagnostic
+operating point remains Day 20 / 480px / confidence 0.20 (pooled F1
+33.60%, weak-class recall 17.14%); crack recall was zero at confidence
+0.20 and 0.25 in Day 22. A better representation objective does not
+guarantee improved detector performance or production readiness.
+
+---
+
+## Current Project Model Status - Day 24
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -2894,6 +3097,17 @@ improvements have not yet been demonstrated.
 - Weak-class annotation coverage 16.50%, other-class coverage 30.40%.
 - Seven training representation charts generated and reviewed.
 - No retraining, inference, label changes or validation/test scans.
+- Day 24 same-budget class-aware subset completed: 563 unique training
+  images, 1,242 raw annotations and 1,003 weak-class rows.
+- Compared sorted-path, seeded random and optimized subsets; accepted
+  108 of 100,000 swap proposals (seed 42).
+- All six annotation coverages within 19.97%-20.04%; weak-class
+  coverage improved from 16.50% to 19.99%.
+- Representation objective 0.002448, compared with 12.194780 (sorted)
+  and 0.322824 (random); not a model performance metric.
+- Verified manifest digest and installed loader image count.
+- Seven class-aware subset charts generated and reviewed.
+- No training or inference performed; original splits preserved.
 - Earlier checkpoints retained for comparison.
 - Full-dataset training pending.
 - Independent reserved-test evaluation pending.
@@ -2963,6 +3177,11 @@ improvements have not yet been demonstrated.
   30.40% pooled coverage of the other classes. This is based on a
   current on-disk reconstruction, not a saved historical manifest or
   effective augmented targets; the audit cannot establish causation.
+- Day 24 achieved near-proportional training representation at the
+  same image budget, but changed image composition and raw annotation
+  totals. The heuristic is not proof of a globally optimal subset or
+  improved detection; semantic label quality remains unverified.
+  Controlled retraining and held-out validation are pending.
 - CPU hardware limits experiment scale.
 - GPU training configurations are not yet verified.
 - Bounding box detection does not provide
@@ -2974,7 +3193,7 @@ improvements have not yet been demonstrated.
 
 - Use confidence sensitivity findings to guide controlled
   small-damage training experiments.
-- Prepare a deterministic 563-image class-aware training manifest and audit coverage before training.
+- Train and evaluate the verified Day 24 manifest using fraction 1.0 and otherwise matched Day 20 settings.
 - Plan controlled crack-focused training experiments based on Day 22 diagnostics.
 - Investigate small and thin damage detection.
 - Evaluate further augmentation strategies and size-stratified performance.
@@ -3006,4 +3225,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 23 / 90**
+**Development Stage: Day 24 / 90**
