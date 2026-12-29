@@ -4,8 +4,8 @@
 
 - Project: AutoInspect AI
 - Task: Vehicle damage object detection
-- Development stage: Day 24 / 90
-- Development history: Day 1 to Day 24
+- Development stage: Day 25 / 90
+- Development history: Day 1 to Day 25
 - Dataset: Car Damage Detection Dataset (CarDD)
 - Model family: YOLO11
 - Selected architecture: YOLO11n
@@ -17,7 +17,7 @@ The development history below records model preparation,
 training and evaluation milestones. The status and next
 stage statements within each day describe the project
 at that historical stage. The final status section
-describes the current state through Day 24.
+describes the current state through Day 25.
 
 ## Day 1 - Development Environment Setup
 
@@ -2989,7 +2989,7 @@ and raw annotation counts differ between samples, despite the same
 image budget; effective training targets can differ after loader
 filtering and augmentation.
 
-Day 25 will test the new manifest by training a fresh YOLO11n pilot
+At the end of Day 24, the plan for Day 25 was to test the new manifest by training a fresh YOLO11n pilot
 from the same initial pretrained checkpoint, not by fine-tuning the
 Day 20 checkpoint. Use the generated YAML, fraction 1.0 (use all 563
 listed images; fraction 0.2 would truncate the list again), 480px,
@@ -3013,7 +3013,200 @@ guarantee improved detector performance or production readiness.
 
 ---
 
-## Current Project Model Status - Day 24
+## Day 25 - Controlled Class-Aware Training and Checkpoint Evaluation
+
+### Objective and Experimental Design
+
+Test whether the Day 24 proportional, class-aware training selection
+improves detection at the same CPU pilot image budget. This experiment
+compares the historical Day 20 sorted subset with the Day 24 optimized
+subset, using freshly initialized pretrained YOLO11n weights for the
+Day 25 training (not a continuation of Day 20).
+
+| Parameter | Day 20 | Day 25 |
+|-----------|--------|--------|
+| Training selection | First sorted fraction | Explicit Day 24 class-aware manifest |
+| Original train image budget | 563 / 2,816 (19.9929%) | 563 / 2,816 (19.9929%) |
+| Dataset fraction argument | 0.2 | 1.0 (entire 563-image manifest) |
+| Raw annotation rows | 1,191 | 1,242 |
+| Weak-class rows (dent, scratch, crack) | 828 | 1,003 |
+| Starting weights | yolo11n.pt | yolo11n.pt |
+| Training image size | 480px | 480px |
+| Epochs / batch | 6 / 2 | 6 / 2 |
+| Device / workers | CPU / 0 | CPU / 0 |
+| Seed / deterministic | 42 / true | 42 / true |
+| Scale / mosaic | 0.1 / 0.0 | 0.1 / 0.0 |
+| AMP | False | False |
+| Validation split | 810 images, 1,744 annotations | Same |
+| Evaluation resolutions | 320px and 480px | 320px and 480px |
+
+Training configuration verification found only data, fraction, name and
+save_dir differences in the saved arguments. The fraction 1.0 applies
+to the explicit training list, not the full original training split.
+Day 24 relative manifest and loader SHA256 checks matched. Day 20
+candidate manifest and class counts were reconstructed and verified.
+The two subsets have different actual images and annotation composition;
+equal image budget does not mean equal annotation counts or equivalent
+difficulty.
+
+### Dataset Composition
+
+| Class | Full training annotations | Day 20 sorted | Day 25 class-aware |
+|-------|--------------------------:|--------------:|-------------------:|
+| Dent | 1,806 | 336 | 361 |
+| Scratch | 2,560 | 383 | 512 |
+| Crack | 651 | 109 | 130 |
+| Glass shatter | 475 | 143 | 95 |
+| Lamp broken | 494 | 120 | 99 |
+| Tire flat | 225 | 100 | 45 |
+| Total | 6,211 | 1,191 | 1,242 |
+
+Weak-class coverage rose from 16.50% to 19.99%; other-class coverage
+fell from 30.40% to 20.02%. These are raw training annotation
+coverage measures, not detection accuracy or augmented target counts.
+
+### Training Completion and Evaluation Protocol
+
+Day 25 completed all six epochs on CPU. Both best.pt and last.pt exist.
+The training results.csv recorded 2,489.01 seconds at epoch six
+(approximately 41 minutes 29 seconds). Its final logged precision,
+recall, mAP50 and mAP50-95 were 60.563%, 42.881%, 42.172% and
+31.568%, respectively. These are epoch logs, separate from the
+separate best-checkpoint validation results below.
+
+Final Day 25 training losses (box, classification, DFL):
+1.43133, 2.17237, 1.54904. Final validation losses:
+1.56520, 2.33887, 1.63096. Declining loss does not establish
+the absence of overfitting over six epochs.
+
+The comparison verified checkpoint SHA256 hashes, six completed epochs,
+manifest identity, current validation paths/label hash, and historical
+Day 20 evaluation settings. Both best checkpoints were evaluated twice
+on the same original validation split with:
+
+- split=val, device=cpu, batch=2, workers=0
+- conf=0.001, iou=0.70 (NMS), max_det=300, rect=True
+- augment=False, plots=False, save_json=False, verbose=False, exist_ok=False
+
+The reported precision and recall are Ultralytics validation metrics,
+not fixed-confidence pooled matching diagnostics. NMS IoU is distinct
+from the IoU thresholds used for AP. Weak-class mean AP50-95 is the
+unweighted mean of dent, scratch and crack AP50-95.
+
+### Controlled Checkpoint Results
+
+| Checkpoint / evaluation size | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) | Weak mean AP50-95 (%) | Inference (ms/image) |
+|------------------------------|--------------:|-----------:|----------:|-------------:|----------------------:|---------------------:|
+| Day 20 / 320px | 49.92 | 40.71 | 39.68 | 30.01 | 4.2210 | 51.89 |
+| Day 20 / 480px | 44.58 | 42.77 | 43.62 | 34.05 | 5.1501 | 71.01 |
+| Day 25 / 320px | 47.75 | 40.41 | 38.94 | 28.46 | 4.5152 | 43.06 |
+| Day 25 / 480px | 60.51 | 42.65 | 42.27 | 31.59 | 5.9339 | 71.84 |
+
+All 58 historical Day 20 baseline checks matched; the maximum
+reported metric delta was 0.000000 pp. Inference time is the CPU
+forward-pass timing reported by Ultralytics, excluding preprocessing
+and postprocessing. These single-run measurements do not establish
+an end-to-end speed improvement.
+
+### Same-Resolution AP Comparison
+
+All values below are AP50-95 percentages (overall mAP across six
+classes or unweighted mean for weak classes); differences are
+percentage points (pp) computed from the underlying unrounded values.
+
+| Metric | D20 / 320 | D25 / 320 | Delta (pp) | D20 / 480 | D25 / 480 | Delta (pp) |
+|--------|----------:|----------:|-----------:|----------:|----------:|-----------:|
+| Overall mAP50-95 | 30.0148 | 28.4562 | -1.5587 | 34.0500 | 31.5857 | -2.4643 |
+| Weak-class mean AP | 4.2210 | 4.5152 | +0.2942 | 5.1501 | 5.9339 | +0.7838 |
+| Dent | 5.9682 | 7.1054 | +1.1371 | 5.4157 | 8.4237 | +3.0080 |
+| Scratch | 5.8109 | 5.4877 | -0.3231 | 8.8386 | 8.8000 | -0.0386 |
+| Crack | 0.8839 | 0.9526 | +0.0687 | 1.1959 | 0.5779 | -0.6180 |
+| Glass shatter | 71.2626 | 67.8506 | -3.4120 | 79.5585 | 72.5655 | -6.9929 |
+| Lamp broken | 27.8226 | 26.6766 | -1.1460 | 35.1829 | 30.9280 | -4.2549 |
+| Tire flat | 68.3406 | 62.6641 | -5.6765 | 74.1084 | 68.2188 | -5.8896 |
+
+| Other validation metric | Delta at 320px (pp) | Delta at 480px (pp) |
+|-------------------------|--------------------:|--------------------:|
+| Precision | -2.1754 | +15.9282 |
+| Recall | -0.2992 | -0.1212 |
+| mAP50 | -0.7438 | -1.3516 |
+
+### Reproducibility and Generated Artifacts
+
+From the repository root with the existing virtual environment active:
+
+```powershell
+python scripts/train_class_aware_model.py --dry-run
+python scripts/train_class_aware_model.py
+python scripts/compare_class_aware_training.py --dry-run
+python scripts/compare_class_aware_training.py
+python scripts/visualize_class_aware_training.py --dry-run
+python scripts/visualize_class_aware_training.py
+```
+
+Run training only when a new run is intended; the training script
+protects the existing run directory. The comparison can create a
+suffixed output directory on repeat runs. The visualizer reads
+completed comparison reports and the two training logs without new
+inference or training. Dry runs perform checks without running the
+corresponding training, evaluation or chart generation.
+
+```text
+data/processed/training/cpu_pilot_480_20pct_6epochs_scale01_class_aware/
+    args.yaml
+    results.csv
+    day25_experiment_settings.json
+    weights/
+        best.pt
+        last.pt
+data/processed/evaluation/day25_class_aware_training/
+    checkpoint_class_aware_comparison.csv
+    checkpoint_per_class_comparison.csv
+    class_aware_training_effect.csv
+    historical_baseline_check.csv
+    experiment_settings.json
+    validation_runs/
+    charts/
+        overall_metric_comparison.png
+        per_class_ap_comparison.png
+        weak_class_ap_comparison.png
+        class_aware_training_effect.png
+        inference_time_comparison.png
+        epoch_metric_comparison.png
+        training_validation_loss.png
+```
+
+The visualization preflight verified 4 overall, 24 class, 22 effect,
+58 historical-check and 12 epoch rows. Seven charts were subsequently
+available for review. Generated dataset files, weights and reports
+remain local, not committed to Git.
+
+### Interpretation and Decision
+
+- At 480px, Day 25 precision improved by 15.9282 pp, while recall
+  was nearly unchanged. This is not evidence of improved precision
+  at a fixed deployment confidence.
+- Weak-class mean AP improved at both evaluation sizes, driven
+  principally by dent AP. Scratch AP was almost unchanged at 480px.
+- Crack AP decreased at 480px and remained under 1% for Day 25 at
+  both sizes. Crack detection remains unresolved.
+- Overall mAP50-95 decreased at both sizes. All three previously
+  stronger classes lost AP at both resolutions.
+- Day 20 / 480px remains the best overall validation mAP50-95
+  checkpoint (34.05%). Day 25 / 480px has the best weak-class mean
+  AP50-95 in this comparison (5.9339%) and is retained separately.
+- One training run per subset cannot establish a robust causal
+  effect or generalization. Data composition and training difficulty
+  differ, label semantics remain unverified, and neither checkpoint is
+  reliable for autonomous inspection.
+- Recommended next experiment: controlled fixed-confidence diagnostics
+  for Day 20 versus Day 25 at common resolutions and matching settings,
+  including pooled F1, weak-class recall, crack errors and size strata.
+  Preserve the independent test split until final evaluation.
+
+---
+
+## Current Project Model Status - Day 25
 
 - Development environment configured.
 - Image preprocessing and enhancement implemented.
@@ -3069,7 +3262,7 @@ guarantee improved detector performance or production readiness.
 - Reduced scale augmentation CPU pilot and four controlled evaluations completed.
 - Seven augmentation charts generated and reviewed.
 - Current best by validation mAP50-95: Day 20 at 480px (34.05%).
-- Highest weak-class mean AP50-95: Day 20 at 480px (5.1501%).
+- Highest weak-class mean AP50-95 in the Day 20/25 comparison: Day 25 at 480px (5.9339%; Day 20 at 480px: 5.1501%).
 - Day 18 retained as a higher-precision reference in the Day 20 Ultralytics validation comparison.
 - Day 21 controlled Day 18 / Day 20 confidence optimization completed.
 - Twelve confidence settings evaluated for each of four cases.
@@ -3107,7 +3300,23 @@ guarantee improved detector performance or production readiness.
   and 0.322824 (random); not a model performance metric.
 - Verified manifest digest and installed loader image count.
 - Seven class-aware subset charts generated and reviewed.
-- No training or inference performed; original splits preserved.
+- Day 24 did not perform training or inference; original splits preserved.
+- Day 25 trained a fresh YOLO11n checkpoint on the verified Day 24 list
+  of 563 images, matching the Day 20 CPU training settings except dataset,
+  fraction and run/output naming.
+- Four checkpoint evaluations (Day 20 and Day 25 at 320px and 480px)
+  used the original 810-image validation split with 1,744 annotations.
+- All 58 historical baseline metric checks matched (maximum delta
+  0.000000 percentage points as reported).
+- At 480px, weak-class mean AP50-95 rose from 5.1501% to 5.9339%,
+  primarily due to dent AP; overall mAP50-95 declined from 34.0500% to
+  31.5857%, and crack AP50-95 fell from 1.1959% to 0.5779%.
+- Day 20 remains the leading overall validation mAP50-95 checkpoint;
+  Day 25 is a separate weak-class candidate, not a replacement.
+- Seven comparison and learning-curve charts generated and reviewed.
+- Original validation and reserved test splits preserved; independent
+  test-set evaluation and Day 25 fixed-confidence diagnostics pending.
+
 - Earlier checkpoints retained for comparison.
 - Full-dataset training pending.
 - Independent reserved-test evaluation pending.
@@ -3181,7 +3390,9 @@ guarantee improved detector performance or production readiness.
   same image budget, but changed image composition and raw annotation
   totals. The heuristic is not proof of a globally optimal subset or
   improved detection; semantic label quality remains unverified.
-  Controlled retraining and held-out validation are pending.
+  Day 25 completed controlled retraining and validation: weak-class
+  mean AP increased but overall mAP50-95 decreased at both tested sizes.
+  Independent test-set evaluation remains pending.
 - CPU hardware limits experiment scale.
 - GPU training configurations are not yet verified.
 - Bounding box detection does not provide
@@ -3193,7 +3404,7 @@ guarantee improved detector performance or production readiness.
 
 - Use confidence sensitivity findings to guide controlled
   small-damage training experiments.
-- Train and evaluate the verified Day 24 manifest using fraction 1.0 and otherwise matched Day 20 settings.
+- Compare Day 20 and Day 25 using matched fixed-confidence detection diagnostics; investigate crack failures and class trade-offs.
 - Plan controlled crack-focused training experiments based on Day 22 diagnostics.
 - Investigate small and thin damage detection.
 - Evaluate further augmentation strategies and size-stratified performance.
@@ -3225,4 +3436,4 @@ bounding box analysis, see docs/dataset.md.
 
 **AutoInspect AI - Model Documentation**
 
-**Development Stage: Day 24 / 90**
+**Development Stage: Day 25 / 90**

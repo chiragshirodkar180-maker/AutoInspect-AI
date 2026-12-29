@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 24 / 90
-- Development History: Day 1 to Day 24
+- Development Stage: Day 25 / 90
+- Development History: Day 1 to Day 25
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 24.
+experiments from Day 1 through Day 25.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -2486,7 +2486,7 @@ and raw annotation counts differ between samples, despite the same
 image budget; effective training targets can differ after loader
 filtering and augmentation.
 
-Day 25 will test the new manifest by training a fresh YOLO11n pilot
+At the end of Day 24, the plan for Day 25 was to test the new manifest by training a fresh YOLO11n pilot
 from the same initial pretrained checkpoint, not by fine-tuning the
 Day 20 checkpoint. Use the generated YAML, fraction 1.0 (use all 563
 listed images; fraction 0.2 would truncate the list again), 480px,
@@ -2507,6 +2507,81 @@ operating point remains Day 20 / 480px / confidence 0.20 (pooled F1
 33.60%, weak-class recall 17.14%); crack recall was zero at confidence
 0.20 and 0.25 in Day 22. A better representation objective does not
 guarantee improved detector performance or production readiness.
+
+---
+
+## Day 25 - Controlled Training on the Day 24 Class-Aware Subset
+
+The Day 24 manifest was used for a new six-epoch CPU YOLO11n pilot
+at 480px, starting from the same pretrained model and matching the
+Day 20 training arguments apart from data, fraction and run/output
+naming. No original images or labels were added, removed or edited.
+
+| Split / selection | Images | Raw annotations |
+|-------------------|-------:|----------------:|
+| Full original training | 2,816 | 6,211 |
+| Day 20 sorted pilot | 563 | 1,191 |
+| Day 25 class-aware pilot | 563 | 1,242 |
+| Original validation | 810 | 1,744 |
+| Reserved original test | 374 | 785 |
+
+Both training pilots use exactly 19.9929% of original training images.
+Day 25 uses fraction=1.0 on the explicit 563-image manifest, rather
+than applying fraction=0.2 again. The relative manifest digest
+and installed loader selection were verified; the Day 20 candidate
+manifest and raw counts were reconstructed and matched. Selection
+was training-only, and the test split remains reserved and unused
+in the controlled evaluation.
+
+| Class | Full train | Day 20 | Day 25 | Day 25 coverage (%) |
+|-------|-----------:|-------:|-------:|--------------------:|
+| Dent | 1,806 | 336 | 361 | 19.99 |
+| Scratch | 2,560 | 383 | 512 | 20.00 |
+| Crack | 651 | 109 | 130 | 19.97 |
+| Glass shatter | 475 | 143 | 95 | 20.00 |
+| Lamp broken | 494 | 120 | 99 | 20.04 |
+| Tire flat | 225 | 100 | 45 | 20.00 |
+
+The class-aware selection added 175 weak-class annotation rows
+(828 to 1,003) and 51 total rows. Pooled weak-class coverage
+increased from 16.50% to 19.99%, while other-class coverage fell
+from 30.40% to 20.02%. These changes reflect training composition,
+not additional dataset collection or equal absolute class sizes.
+
+### Validation Outcome
+
+| Metric (AP50-95) | D20 / 320px | D25 / 320px | D20 / 480px | D25 / 480px |
+|------------------|------------:|------------:|------------:|------------:|
+| Overall mAP | 30.0148% | 28.4562% | 34.0500% | 31.5857% |
+| Weak-class mean AP | 4.2210% | 4.5152% | 5.1501% | 5.9339% |
+| Dent AP | 5.9682% | 7.1054% | 5.4157% | 8.4237% |
+| Scratch AP | 5.8109% | 5.4877% | 8.8386% | 8.8000% |
+| Crack AP | 0.8839% | 0.9526% | 1.1959% | 0.5779% |
+
+All 58 historical Day 20 baseline checks matched as reported.
+Improved proportional representation did not uniformly improve
+detection. Dent AP increased, but scratch did not materially
+improve at 480px, crack AP declined there, and all three stronger
+classes lost AP at both evaluation sizes. Overall mAP50-95 fell
+at both resolutions. Day 20 / 480px remains the leading overall
+validation checkpoint; the Day 25 model is retained as a separate
+weak-class candidate. The evidence is descriptive for these two
+runs, not proof of causation, label quality or generalization.
+
+### Reproducibility
+
+The Day 24 manifest and data_class_aware.yaml remain in
+data/processed/evaluation/day24_class_aware_subset/. Day 25 training
+and comparison scripts are train_class_aware_model.py,
+compare_class_aware_training.py, and visualize_class_aware_training.py
+under scripts/. The comparison reports and seven charts are in
+data/processed/evaluation/day25_class_aware_training/.
+For training arguments, exact per-class AP changes, evaluation
+metrics, learning curves and checkpoint paths, see docs/model.md.
+
+Next, compare Day 20 and Day 25 with the same fixed-confidence
+diagnostic protocol and review weak-class misses before selecting
+further training changes. Keep the original test split untouched.
 
 ---
 
@@ -2593,7 +2668,9 @@ guarantee improved detector performance or production readiness.
   same image budget, but changed image composition and raw annotation
   totals. The heuristic is not proof of a globally optimal subset or
   improved detection; semantic label quality remains unverified.
-  Controlled retraining and held-out validation are pending.
+  Day 25 completed controlled retraining and validation: weak-class
+  mean AP increased but overall mAP50-95 decreased at both tested sizes.
+  Independent test-set evaluation remains pending.
 
 ---
 
@@ -2713,7 +2790,23 @@ The original dataset remains unchanged.
   and 0.322824 (random); not a model performance metric.
 - Verified manifest digest and installed loader image count.
 - Seven class-aware subset charts generated and reviewed.
-- No training or inference performed; original splits preserved.
+- Day 24 did not perform training or inference; original splits preserved.
+- Day 25 trained a fresh YOLO11n checkpoint on the verified Day 24 list
+  of 563 images, matching the Day 20 CPU training settings except dataset,
+  fraction and run/output naming.
+- Four checkpoint evaluations (Day 20 and Day 25 at 320px and 480px)
+  used the original 810-image validation split with 1,744 annotations.
+- All 58 historical baseline metric checks matched (maximum delta
+  0.000000 percentage points as reported).
+- At 480px, weak-class mean AP50-95 rose from 5.1501% to 5.9339%,
+  primarily due to dent AP; overall mAP50-95 declined from 34.0500% to
+  31.5857%, and crack AP50-95 fell from 1.1959% to 0.5779%.
+- Day 20 remains the leading overall validation mAP50-95 checkpoint;
+  Day 25 is a separate weak-class candidate, not a replacement.
+- Seven comparison and learning-curve charts generated and reviewed.
+- Original validation and reserved test splits preserved; independent
+  test-set evaluation and Day 25 fixed-confidence diagnostics pending.
+
 
 ---
 
@@ -2724,7 +2817,7 @@ The original dataset remains unchanged.
 - Investigate further augmentation strategies and size-stratified detection.
 - Increase training coverage and duration in controlled experiments.
 - Use Day 19, Day 21 and Day 22 diagnostics to guide controlled small-damage experiments.
-- Train and evaluate the verified Day 24 manifest using fraction 1.0 and otherwise matched Day 20 settings.
+- Compare Day 20 and Day 25 using matched fixed-confidence detection diagnostics; investigate crack failures and class trade-offs.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -2735,4 +2828,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 24 / 90**
+**Development Stage: Day 25 / 90**
