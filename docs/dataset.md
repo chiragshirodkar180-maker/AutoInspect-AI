@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 25 / 90
-- Development History: Day 1 to Day 25
+- Development Stage: Day 26 / 90
+- Development History: Day 1 to Day 26
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 25.
+experiments from Day 1 through Day 26.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -2585,6 +2585,137 @@ further training changes. Keep the original test split untouched.
 
 ---
 
+## Day 26 - Validation Annotation Coverage and Paired Weak-Class Diagnostics
+
+Day 26 compared the Day 20 sorted-subset checkpoint and the Day 25
+class-aware checkpoint at 320px and 480px on the same 810 validation
+images and 1,744 annotations. No retraining was performed. At confidence
+0.25, pooled weak-class recall rose from 9.18% to 12.16% at 320px and
+14.15% to 16.29% at 480px. Improvements in dent and scratch recall did
+not resolve crack detection; Day 25 matched zero cracks at 0.20 and
+0.25 at either resolution. Pooled F1 at 480px and confidence 0.25
+fell from 33.48% to 33.03%. Day 20 / 480px / confidence 0.20 remains
+the best tested pooled-F1 operating point (33.60%), while Day 25
+at the same setting reached 33.33% F1 and 18.92% weak-class recall.
+These are validation diagnostics, not mAP scores or deployment guarantees.
+
+The training and validation splits remain unchanged. Both checkpoints
+use the same 563-image training budget, but different training images
+and annotation composition (1,191 Day 20 versus 1,242 Day 25 raw
+training annotations). Day 26 reused the original 810-image
+validation split, with 1,744 annotations (1,406 weak-class annotations).
+At four model/resolution combinations, twelve confidence thresholds
+were evaluated using matching IoU 0.50, NMS IoU 0.70, inference
+confidence 0.01, and max_det 300. Five thresholds were used for detailed
+annotation and paired analysis (0.01, 0.05, 0.10, 0.20, 0.25).
+No training or reserved test-set evaluation occurred.
+
+### Annotation Coverage at Fixed Confidence 0.25
+
+| Class (validation GT) | D20 / 320 | D25 / 320 | D20 / 480 | D25 / 480 |
+|-----------------------|----------:|----------:|----------:|----------:|
+| Dent (501) | 33 / 501 (6.59%) | 37 / 501 (7.39%) | 47 / 501 (9.38%) | 52 / 501 (10.38%) |
+| Scratch (728) | 93 / 728 (12.77%) | 134 / 728 (18.41%) | 152 / 728 (20.88%) | 177 / 728 (24.31%) |
+| Crack (177) | 3 / 177 (1.69%) | 0 / 177 (0.00%) | 0 / 177 (0.00%) | 0 / 177 (0.00%) |
+| Glass shatter (135) | 96 / 135 (71.11%) | 97 / 135 (71.85%) | 128 / 135 (94.81%) | 118 / 135 (87.41%) |
+| Lamp broken (141) | 75 / 141 (53.19%) | 42 / 141 (29.79%) | 88 / 141 (62.41%) | 58 / 141 (41.13%) |
+| Tire flat (62) | 36 / 62 (58.06%) | 44 / 62 (70.97%) | 52 / 62 (83.87%) | 53 / 62 (85.48%) |
+| Pooled weak classes (1,406) | 129 (9.18%) | 171 (12.16%) | 199 (14.15%) | 229 (16.29%) |
+
+Day 25 correctly matched 171 weak-class annotations at 320px and
+229 at 480px, compared with 129 and 199 for Day 20, respectively.
+Across all classes the TP counts were 336 -> 354 at 320px and
+467 -> 458 at 480px. This is detection recall, not training
+annotation coverage or per-class AP. At 480px, lamp-broken recall
+declined from 62.41% to 41.13%, showing that near-proportional
+selection is not sufficient for uniformly improved detection.
+
+### Crack Outcomes
+
+| Confidence | D20 / 320 TP | D25 / 320 TP | D20 / 480 TP | D25 / 480 TP |
+|------------|-------------:|-------------:|-------------:|-------------:|
+| 0.01 | 30 | 24 | 30 | 28 |
+| 0.05 | 9 | 7 | 9 | 2 |
+| 0.10 | 4 | 2 | 4 | 1 |
+| 0.20 | 3 | 0 | 0 | 0 |
+| 0.25 | 3 | 0 | 0 | 0 |
+
+Paired transitions for the same 177 cracks at confidence 0.01:
+
+| Evaluation size | Both matched | Day 20 only | Day 25 only | Neither matched | Net TP change |
+|-----------------|-------------:|------------:|------------:|----------------:|--------------:|
+| 320px | 13 | 17 | 11 | 136 | -6 |
+| 480px | 12 | 18 | 16 | 131 | -2 |
+
+At confidence 0.25, Day 25 had zero crack matches at both sizes.
+Day 20 matched three at 320px and none at 480px.
+Lower confidence revealed additional candidate predictions, with a
+large number of incorrect crack predictions; simply lowering the
+confidence is not a reliable crack-detection solution.
+
+### Nominal 480px Geometry Strata (Confidence 0.25)
+
+| Geometry / class | GT count | D20 / 320 TP | D25 / 320 TP | D20 / 480 TP | D25 / 480 TP |
+|------------------|---------:|-------------:|-------------:|-------------:|-------------:|
+| Small dent | 26 | 0 | 0 | 0 | 0 |
+| Small scratch | 32 | 0 | 0 | 1 | 0 |
+| Small crack | 75 | 1 | 0 | 0 | 0 |
+| Thin dent | 10 | 0 | 0 | 0 | 0 |
+| Thin scratch | 19 | 0 | 0 | 0 | 0 |
+| Thin crack | 55 | 1 | 0 | 0 | 0 |
+
+Small = projected box area < 1,024 px². Thin = projected shorter
+side < 16 px. The definitions apply to the same annotations for all
+four cases, and strata can overlap. These are project-specific
+rectangular geometry categories, not COCO size-specific AP or actual
+damage width. Day 25 matched zero of 133 small and 84 thin weak-class
+annotations at either evaluation size. This motivates further qualitative
+annotation inspection; it does not establish a causal mechanism.
+
+### Verification and Artifacts
+
+The comparison preflight checks the Day 25 checkpoint SHA256 identities,
+validation paths and label hash, class mapping, and Day 21 settings;
+the full run verifies that checkpoint and validation identities do not
+change during evaluation. The visualizer checks 48 overall, 288 class,
+336 error, 34,880 per-annotation, 800 geometry, 40 paired weak-class,
+1,770 crack-transition and 840 historical count-check rows. All twelve
+charts were supplied for review. The review uses values printed on the
+charts (rounded where shown) and counts derived from those values.
+The Day 20 fixed-confidence counts shown agree with Day 21; the charts
+display no historical mismatch warning. The full 840-check status should
+be confirmed from the terminal or historical_baseline_check.csv before
+asserting exact reproduction of every historical count.
+
+```powershell
+python scripts/compare_class_aware_confidence.py --dry-run
+python scripts/compare_class_aware_confidence.py
+python scripts/visualize_class_aware_confidence.py --dry-run
+python scripts/visualize_class_aware_confidence.py
+```
+
+The local reports and twelve charts are stored in
+data/processed/evaluation/day26_class_aware_confidence/ (or a suffixed
+run directory). See docs/model.md for the full diagnostic metric and
+error-event comparison, operating points and reproduction details.
+No dataset changes, training manifest changes or test-set tuning
+were performed.
+
+### Next Experiment
+
+- Retain both checkpoints and investigate crack labels and visual
+  appearance, confusion with scratch, and paired localization failures.
+  A proposed next step is a training-only qualitative annotation audit
+  and review of the existing validation error examples; do not change
+  labels without evidence or use the reserved test set for tuning.
+- Consider crack-focused sampling, resolution, and training duration as
+  controlled follow-up experiments after identifying actionable issues.
+  Retain common validation protocols and compare strong-class trade-offs.
+- Neither checkpoint is ready for autonomous vehicle inspection.
+  Preserve the independent test split for final evaluation.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -2671,6 +2802,16 @@ further training changes. Keep the original test split untouched.
   Day 25 completed controlled retraining and validation: weak-class
   mean AP increased but overall mAP50-95 decreased at both tested sizes.
   Independent test-set evaluation remains pending.
+
+- Day 26 confirmed that improved weak-class representation and recall
+  do not guarantee uniform detection gains. At 480px and confidence
+  0.25, Day 25 weak-class recall was 16.29%, but aggregate pooled F1
+  declined to 33.03%; lamp-broken recall fell to 41.13%.
+  Day 25 detected no cracks at confidence 0.20 or 0.25, and no small
+  or thin weak-class objects at 0.25 at either resolution. Lowering
+  confidence recovered some cracks but retained many incorrect crack
+  predictions. Validation tuning, one training run per subset and
+  unverified semantic annotation quality limit the conclusions.
 
 ---
 
@@ -2805,8 +2946,22 @@ The original dataset remains unchanged.
   Day 25 is a separate weak-class candidate, not a replacement.
 - Seven comparison and learning-curve charts generated and reviewed.
 - Original validation and reserved test splits preserved; independent
-  test-set evaluation and Day 25 fixed-confidence diagnostics pending.
+  test-set evaluation remained pending at the end of Day 25.
 
+
+- Day 26 compared Day 20 and Day 25 at 320px and 480px on the
+  original validation set; 12 confidence settings per case and
+  five detailed thresholds. Twelve charts were generated and reviewed.
+- At confidence 0.25, weak-class recall increased from 9.18% to
+  12.16% at 320px and from 14.15% to 16.29% at 480px.
+- Day 20 / 480px retains the highest tested pooled F1 (33.60% at
+  confidence 0.20). Day 25 / 480px reached 33.33% pooled F1 and
+  18.92% pooled weak-class recall at the same confidence.
+- Day 25 failed to correctly match any crack at fixed confidence
+  0.20 or 0.25 at either resolution. No small or thin weak-class
+  annotation was matched at confidence 0.25 by Day 25.
+- Independent test evaluation, full-dataset training and reliable
+  weak-class detection remain pending.
 
 ---
 
@@ -2817,7 +2972,7 @@ The original dataset remains unchanged.
 - Investigate further augmentation strategies and size-stratified detection.
 - Increase training coverage and duration in controlled experiments.
 - Use Day 19, Day 21 and Day 22 diagnostics to guide controlled small-damage experiments.
-- Compare Day 20 and Day 25 using matched fixed-confidence detection diagnostics; investigate crack failures and class trade-offs.
+- Use Day 26 paired crack and geometry diagnostics to guide a qualitative training-label audit and controlled crack-focused experiments.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -2828,4 +2983,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 25 / 90**
+**Development Stage: Day 26 / 90**
