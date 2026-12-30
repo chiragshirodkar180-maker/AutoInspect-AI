@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 26 / 90
-- Development History: Day 1 to Day 26
+- Development Stage: Day 27 / 90
+- Development History: Day 1 to Day 27
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 26.
+experiments from Day 1 through Day 27.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -2716,6 +2716,275 @@ were performed.
 
 ---
 
+## Day 27 - Training Crack Annotation Geometry, Overlap and Provisional Quality Review
+
+### Objective and Dataset Scope
+
+Day 26 showed that improved weak-class representation and recall did not
+resolve crack detection. At fixed confidence 0.20 and 0.25, the Day 25
+class-aware checkpoint correctly matched zero validation cracks at either
+320px or 480px. Day 27 therefore investigated the training annotations,
+rather than changing confidence thresholds or training another checkpoint.
+
+The read-only audit used the original training split: 2,816 images and
+6,211 annotation rows, including 434 images containing 651 crack boxes
+(YOLO class 2). It compared the reconstructed Day 20 sorted-path candidate
+subset and the verified Day 24 class-aware manifest (used for the Day 25
+training run), each containing 563 unique training images. The same image
+budget is 19.99% of the full training split. No validation or test images
+were audited on Day 27; no inference, retraining, label correction, split
+change or new subset was performed.
+
+### Geometry and Audit Method
+
+- Verified the existing dataset configuration, loader path order, label
+  association, training class totals, and both subset manifest hashes.
+- Calculated crack bounding-box width and height using nominal
+  aspect-preserving projection to 480px:
+  `gain = min(480 / image_width, 480 / image_height)`.
+- Small means projected area strictly below 1,024 px²; thin means the
+  projected shorter side is strictly below 16 px.
+- Each crack belongs to exactly one of four geometry strata. "Neither"
+  means neither threshold is met, not that the damage is easy to detect.
+- Checked exact duplicate labels, boxes beyond image bounds, proximity
+  to an image edge, pairwise overlap and EXIF orientation.
+- IoU is intersection divided by union. Containment is the intersection
+  divided by the smaller of the two box areas. Same-class and other-class
+  overlap maxima are recorded separately.
+- Counted other damage classes in crack-containing images. One image may
+  contain several classes.
+- Geometry is based on original boxes projected to a nominal input size,
+  not the physically damaged area or empirical augmented training targets.
+
+### Geometry Distribution and Same-Budget Coverage
+
+| Exclusive geometry stratum | Full train | Share of crack boxes | Day 20 count | Day 20 coverage | Day 24 count | Day 24 coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| Small and thin | 175 | 26.88% | 30 | 17.14% | 35 | 20.00% |
+| Small only | 84 | 12.90% | 14 | 16.67% | 17 | 20.24% |
+| Thin only | 9 | 1.38% | 3 | 33.33% | 2 | 22.22% |
+| Neither | 383 | 58.83% | 62 | 16.19% | 76 | 19.84% |
+| Total | 651 | 100.00% | 109 | 16.74% | 130 | 19.97% |
+
+Small annotations total 259 / 651 (39.78%); thin annotations total
+184 / 651 (28.26%). Their union is 268 / 651 (41.17%), not their sum.
+
+| Metric | Full train | Day 20 sorted | Day 24 class-aware | Change (Day 24 minus Day 20) |
+|---|---:|---:|---:|---:|
+| Unique training images | 2816 | 563 | 563 | 0 |
+| Crack-containing images | 434 | 75 (17.28%) | 86 (19.82%) | +11 (+2.53 pp) |
+| Crack annotations | 651 | 109 (16.74%) | 130 (19.97%) | +21 (+3.23 pp) |
+
+The image and annotation coverage denominators are 434 and 651,
+respectively. The Day 24 manifest contains 19.27% more crack boxes than
+the Day 20 reconstructed candidate subset (21 / 109), with no increase
+in image budget. Coverage of the small-and-thin, small-only and neither
+strata increased. Thin-only coverage decreased from 3/9 to 2/9; the small
+denominator makes this percentage sensitive to single annotations.
+Near-proportional representation is not equivalent to model recall.
+
+### Geometric and Overlap Indicators
+
+| Indicator | Flagged crack annotations | Share of 651 |
+|---|---:|---:|
+| Exact duplicate box | 0 | 0.00% |
+| Out-of-bounds box | 0 | 0.00% |
+| Near image edge (distance <= 2 projected px) | 67 | 10.29% |
+| Same-class IoU >= 0.50 | 0 | 0.00% |
+| Other-class IoU >= 0.50 | 3 | 0.46% |
+| Same-class containment >= 0.80 | 22 | 3.38% |
+| Other-class containment >= 0.80 | 112 | 17.20% |
+| Nonstandard EXIF orientation | 0 | 0.00% |
+
+The 112 other-class containment flags are the most frequent indicator.
+Zero duplicate-box and out-of-bounds flags were reported among the crack
+boxes. Flags can overlap, so the rows must not be summed as a count of
+unique flagged annotations. A contained, edge-adjacent or overlapping
+annotation may be valid. No geometric indicator alone confirms an error.
+
+### Co-occurrence with Other Damage Classes
+
+| Other damage class | Images containing both classes | Share of 434 crack images |
+|---|---:|---:|
+| Dent | 250 | 57.60% |
+| Scratch | 262 | 60.37% |
+| Glass shatter | 11 | 2.53% |
+| Lamp broken | 162 | 37.33% |
+| Tire flat | 16 | 3.69% |
+
+Scratch and dent are the most common co-occurring categories. Their
+presence motivates reviewing class boundaries, but image-level
+co-occurrence is not proof of model confusion or incorrect labeling.
+The percentages are nonexclusive.
+
+### Stratified Visual Review
+
+Used random seed 42 to select up to 12 crack annotations from each
+exclusive geometry stratum, then fill the shortfall to 48 from the
+remaining annotations. The thin-only stratum had only nine boxes;
+all nine were selected, and three extra "neither" annotations filled
+the shortfall. The 48 review panels (R001-R048) correspond to 47 unique
+images. Each panel shows the target annotation in teal, other boxes
+in orange and an unmarked context crop.
+
+The blank review template retained the original filename, one-based
+annotation row index, stratum, subset membership and indicator list.
+The separate completed review CSV contains AI-assisted provisional
+review judgments and notes. It is not independently human-verified
+ground truth, and no reviewed label has been changed.
+
+| Review status (CSV key) | Count | Share of 48 |
+|---|---:|---:|
+| Visually acceptable (`correct`) | 34 | 70.83% |
+| Ambiguous class (`ambiguous_class`) | 8 | 16.67% |
+| Wrong class (`wrong_class`) | 0 | 0.00% |
+| Loose box (`loose_box`) | 2 | 4.17% |
+| Incomplete box (`incomplete_box`) | 1 | 2.08% |
+| Unclear damage (`unclear_damage`) | 1 | 2.08% |
+| Other (`other`) | 0 | 0.00% |
+| Uncertain (`uncertain`) | 2 | 4.17% |
+
+34 of 48 (70.83%) were provisionally visually acceptable; 14 of 48
+(29.17%) require further inspection. No sample received the provisional
+wrong-class status. That does not establish the absence of wrong-class
+labels. Ambiguous class was the most frequent non-correct status (8).
+
+| Geometry stratum | Reviewed annotations | Visually acceptable | Needs further inspection | Share needing inspection |
+|---|---:|---:|---:|---:|
+| Small and thin | 12 | 7 | 5 | 41.67% |
+| Small only | 12 | 8 | 4 | 33.33% |
+| Thin only | 9 | 7 | 2 | 22.22% |
+| Neither | 15 | 12 | 3 | 20.00% |
+| Total | 48 | 34 | 14 | 29.17% |
+
+The small-and-thin group had the highest observed share needing
+inspection (5/12 = 41.67%) in this sample. The strata were deliberately
+sampled at unequal fractions of their full-training denominators;
+the pooled percentages are descriptive, not estimates of population
+annotation error prevalence.
+
+### Automated Indicators Compared with Visual Judgment
+
+| Automated indicator presence | Reviewed | Visually acceptable | Needs further inspection | Share needing inspection |
+|---|---:|---:|---:|---:|
+| No indicator | 32 | 25 | 7 | 21.88% |
+| One or more indicators | 16 | 9 | 7 | 43.75% |
+
+Within the reviewed sample, 7 of 16 flagged boxes and 7 of 32 unflagged
+boxes need further inspection. Indicators may help prioritize review
+but do not reliably separate semantic issues from acceptable boxes.
+In particular, absence of an indicator does not guarantee a valid
+annotation. Neither these counts nor the provisional reviewer statuses
+establish precision or recall for an error detector.
+
+### Verification and Reproducibility
+
+The following SHA256 digests identify the audited inputs:
+
+| Item | SHA256 |
+|---|---|
+| Day 20 reconstructed ordered relative-image manifest | `0845a158acb7d68512aabacb2b51c4a6874ccfa8ae18a87ecd56342ef0b2a2db` |
+| Day 24 ordered selected relative-image manifest | `3966c5ec40d51d4111867e2a62b8056a89047462a15dad5f37249f500ae447f6` |
+| Original training label digest | `70f645b3979ee6a6157bf9fca9c4def65b9f4893a36232a6cbfca7859d65dae8` |
+
+Manifest digests are SHA256 over newline-joined relative image paths
+in their recorded order; the training-label digest is built in loader
+order from each relative image name, a null separator and the SHA256
+digest of its corresponding label bytes. The Day 20 manifest is a
+reconstruction verified against the Day 23 audit, not an independently
+saved historical list of effective augmented targets.
+
+The audit creates 651 annotation-detail rows, 434 image-summary rows,
+12 geometry summary rows, 24 indicator summary rows, 15 co-occurrence
+rows and 48 review-template rows. The chart script validates recorded
+settings, summary reconciliation, expected counts and seeded review
+identities, including immutable review metadata and all completed
+statuses/notes. It reads the stored digests; it does not rehash the
+underlying dataset. The original settings record is an audit-time
+snapshot (manual review pending at that moment); the separately
+completed review CSV and generated charts document subsequent review
+completion. The nine supplied charts were generated and inspected;
+their displayed aggregate counts agree with the audit and review.
+The reference line crosses a few value labels in the subset coverage
+charts; this is cosmetic and does not affect the data.
+
+### Generated Reports and Charts
+
+```text
+data/processed/evaluation/
+    day27_crack_annotation_audit/
+        crack_annotation_details.csv
+        crack_image_summary.csv
+        crack_geometry_summary.csv
+        crack_quality_indicators.csv
+        crack_cooccurrence.csv
+        experiment_settings.json
+        review_template.csv
+        review_completed.csv
+        review_images/
+            R001.jpg ... R048.jpg
+        charts/
+            crack_geometry_distribution.png
+            crack_subset_coverage.png
+            crack_geometry_subset_coverage.png
+            crack_projected_geometry_scatter.png
+            crack_quality_indicators.png
+            crack_class_cooccurrence.png
+            crack_visual_review_status.png
+            crack_visual_review_by_geometry.png
+            crack_indicators_vs_visual_review.png
+```
+
+Keep the reports, review panels, labels, datasets and checkpoints local,
+subject to the original CarDD licensing terms. The project does not need
+to commit the raw images or generated artifacts to reproduce the workflow.
+
+### Reproduction Commands
+
+```powershell
+python scripts/audit_crack_annotations.py --dry-run
+python scripts/audit_crack_annotations.py
+# Save the completed review into the existing audit output directory.
+python scripts/visualize_crack_annotation_audit.py --dry-run
+python scripts/visualize_crack_annotation_audit.py
+```
+
+Run from the project root with the project's Python virtual environment
+activated. The audit script uses the existing Day 23 dataset-audit helpers,
+the original YOLO training dataset and the Day 24 relative-image manifest.
+It requires the existing Pillow, PyYAML and Ultralytics environment.
+The visualizer uses Matplotlib and NumPy. Dry runs validate inputs without
+generating output files. Preserve the original audit directory and existing
+charts before any rerun; the scripts refuse to overwrite their output.
+The AI-assisted review decisions must be supplied separately; the audit
+creates a blank template and does not assign semantic review statuses.
+
+### Interpretation and Next Experiment
+
+- Small or thin geometry, visually ambiguous classes and overlapping
+  annotations are actionable hypotheses, not established causes of low
+  crack AP or recall.
+- Revisit the 14 review samples needing further inspection using the original
+  images and a consistent class/bounding-box rubric. Obtain independent
+  human confirmation before changing any label, especially ambiguous
+  cracks versus scratches, ruptures, missing material and paint damage.
+- If corrections are justified, record them separately in a versioned
+  training-only label copy with source IDs, reviewer decisions and an
+  audit trail. Do not overwrite the original dataset or change the
+  validation/test annotations for tuning.
+- Compare controlled crack-focused sampling, input resolution or training
+  duration against unchanged Day 20 and Day 25 checkpoints; isolate one
+  experimental factor as far as practical, evaluate on the original
+  validation split and monitor all six classes. Validate improvements
+  across more than one run when resources allow.
+- Day 27 is an annotation-analysis milestone, not a model-performance
+  result. Day 20 remains the best tested overall validation mAP50-95
+  candidate (34.05% at 480px), and Day 25 remains a separate weak-class
+  candidate (5.9339% weak-class mean AP50-95 at 480px). No new AP, recall,
+  F1 or independent test results were produced.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -2812,6 +3081,15 @@ were performed.
   confidence recovered some cracks but retained many incorrect crack
   predictions. Validation tuning, one training run per subset and
   unverified semantic annotation quality limit the conclusions.
+
+- Day 27's training-only audit measured projected box geometry and
+  overlap, not detection performance or physical damage dimensions.
+  The 48-annotation stratified visual review is AI-assisted and
+  provisional; 14 samples need further inspection, not necessarily
+  correction. The pooled 29.17% is not a full-dataset error rate.
+  Indicators and co-occurrence are not proof of labeling mistakes or
+  the causes of model failure. Independent human review and controlled
+  follow-up experiments remain necessary.
 
 ---
 
@@ -2963,6 +3241,22 @@ The original dataset remains unchanged.
 - Independent test evaluation, full-dataset training and reliable
   weak-class detection remain pending.
 
+- Day 27 completed a read-only training crack annotation audit across
+  651 crack annotations in 434 images; full training counts were 2,816
+  images and 6,211 annotations.
+- Small or thin crack boxes: 268 / 651 (41.17%) at the nominal 480px
+  projection. Day 24 captured 130 crack boxes versus Day 20's 109
+  at the same 563-image budget.
+- Audited eight geometric/overlap indicators and five other-class
+  co-occurrences; these are not confirmed label errors.
+- Completed an AI-assisted provisional stratified review of 48 annotations
+  in 47 images: 34 visually acceptable, 14 needing further inspection.
+- Nine Day 27 statistical charts generated and reviewed. Original
+  training labels, manifests, validation and reserved test splits
+  remained unchanged; no inference or retraining was performed.
+- Independent human verification, reliable crack detection, full-dataset
+  training and independent test evaluation remain pending.
+
 ---
 
 ## Next Development Stage
@@ -2972,7 +3266,9 @@ The original dataset remains unchanged.
 - Investigate further augmentation strategies and size-stratified detection.
 - Increase training coverage and duration in controlled experiments.
 - Use Day 19, Day 21 and Day 22 diagnostics to guide controlled small-damage experiments.
-- Use Day 26 paired crack and geometry diagnostics to guide a qualitative training-label audit and controlled crack-focused experiments.
+- Independently review the 14 provisional Day 27 inspection candidates,
+  document any justified training-only corrections separately, and test
+  crack-focused improvements under controlled conditions.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -2983,4 +3279,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 26 / 90**
+**Development Stage: Day 27 / 90**
