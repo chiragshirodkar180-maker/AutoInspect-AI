@@ -31,3 +31,4 @@ data/datasets/*
 # Local databases
 *.db
 *.sqlite3
+day27_crack_review.zip
