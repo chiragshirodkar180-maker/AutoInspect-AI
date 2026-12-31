@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 29 / 90
-- Development History: Day 1 to Day 29
+- Development Stage: Day 30 / 90
+- Development History: Day 1 to Day 30
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 29.
+experiments from Day 1 through Day 30.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -3524,6 +3524,203 @@ reproducible controlled comparisons.
 
 ---
 
+## Day 30 - Verified Crack-Focused Training Input and Validation Comparison
+
+### Dataset inputs and provenance
+
+Day 30 is the first completed training experiment using the verified
+Day 29 crack-focused subset. The selection is a train-only manifest;
+no labels were created, edited, removed or independently corrected.
+The original CarDD COCO and YOLO split counts remain unchanged.
+The whole manifest is used, with fraction 1.0 and 480px CPU training
+for six epochs. The Day 20 and Day 25 comparisons have the same
+563-image budget and training duration.
+
+| Class | Day 20 sorted | Day 25 class-aware | Day 30 crack-focused | Change vs Day 25 |
+|---|---|---|---|---|
+| Dent | 336 | 361 | 361 | 0 |
+| Scratch | 383 | 512 | 512 | 0 |
+| Crack | 109 | 130 | 228 | +98 |
+| Glass shatter | 143 | 95 | 95 | 0 |
+| Lamp broken | 120 | 99 | 99 | 0 |
+| Tire flat | 100 | 45 | 45 | 0 |
+| Total | 1191 | 1242 | 1340 | +98 |
+
+| Dataset split | Full original images | Full original annotations | Day 30 use |
+|---|---:|---:|---|
+| Training | 2816 | 6211 | 563 unique images, 1340 raw annotations |
+| Validation | 810 | 1744 | All 810 images, 1744 annotations |
+| Reserved test | 374 | 785 | Not evaluated |
+
+### Crack representation retained by actual training
+
+| Exclusive geometry stratum | Original training | Day 25 subset | Day 30 subset | Day 30 coverage (%) |
+|---|---|---|---|---|
+| Small and thin | 175 | 35 | 70 | 40.00 |
+| Small only | 84 | 17 | 30 | 35.71 |
+| Thin only | 9 | 2 | 3 | 33.33 |
+| Neither | 383 | 76 | 125 | 32.64 |
+| Total | 651 | 130 | 228 | 35.02 |
+
+Small means nominal projected 480px box area below 1024 px²; thin
+means shorter side below 16 px. The combined small-or-thin stratum
+has 103/268 original annotations (38.43%). Day 30 includes 114/434
+crack-containing images (26.27%). All five noncrack raw counts equal
+Day 25. Relative to Day 25's training images, 527 are shared and
+36 are replaced; the raw label budget rises by 98. No assertion is
+made that labels in the added images are cleaner or that physical
+damage dimensions are known.
+
+### Dataset integrity and loader checks
+
+Before training, the scripts checked the actual installed dataset
+loader, original training and validation label identities, earlier
+subset manifests, Day 20/25 checkpoint SHA-256 hashes and six-epoch
+training histories, the fresh pretrained weight identity, exact
+Day 29 selected counts, and the original validation paths and label
+hash. The on-train-start callback verified actual training and
+validation image sets and class totals, save directory and saved
+arguments before proceeding. On completion, six epochs, saved
+arguments, new checkpoint hashes and protected source fingerprints
+were recorded in day30_experiment_settings.json. Source and selected
+label hashes were unchanged. Ultralytics created a local train.cache;
+that cache is not a change to annotation text.
+
+Day 29 relative-image manifest SHA-256:
+
+```text
+6e76998f55e0b4829dff2e7a78d2181037280d9077da7902a84eff0917efb4c7
+```
+
+Original training label digest (SHA-256):
+
+```text
+70f645b3979ee6a6157bf9fca9c4def65b9f4893a36232a6cbfca7859d65dae8
+```
+
+These refer to the ordered relative manifest and label digest,
+not image-byte hashes. Original validation identity was verified;
+the reserved test set was not evaluated. No old checkpoints were
+overwritten. The comparison verified all three saved checkpoints,
+the intended argument differences and actual validator image sets
+and class counts in every run; unchanged source labels and
+checkpoint hashes were rechecked after comparison. Historical metrics
+matched 116/116 within 0.02 percentage points (maximum displayed
+absolute difference 0.000000 pp).
+
+### Observed link to model performance
+
+| Checkpoint | Evaluation size | Precision (%) | Recall (%) | mAP50 (%) | mAP50-95 (%) | Crack AP50-95 (%) | Weak-class mean AP50-95 (%) |
+|---|---|---|---|---|---|---|---|
+| Day 20 sorted | 320px | 49.92 | 40.71 | 39.68 | 30.0148 | 0.8839 | 4.2210 |
+| Day 20 sorted | 480px | 44.58 | 42.77 | 43.62 | 34.0500 | 1.1959 | 5.1501 |
+| Day 25 class-aware | 320px | 47.75 | 40.41 | 38.94 | 28.4562 | 0.9526 | 4.5152 |
+| Day 25 class-aware | 480px | 60.51 | 42.65 | 42.27 | 31.5857 | 0.5779 | 5.9339 |
+| Day 30 crack-focused | 320px | 45.22 | 41.46 | 41.74 | 30.0391 | 2.3005 | 5.5233 |
+| Day 30 crack-focused | 480px | 44.34 | 49.76 | 45.59 | 33.7150 | 2.1853 | 6.4912 |
+
+Day 30's higher representation is associated with higher crack AP
+at both resolutions compared with Day 20 and Day 25. The absolute
+best crack result is still only 2.3005% AP50-95 at 320px.
+At 480px relative to Day 25 the crack AP change is +1.6074 pp,
+weak-class mean AP change +0.5573 pp and overall mAP50-95 change
++2.1293 pp, but precision change is -16.1740 pp. Day 20 / 480px
+still has the highest overall mAP50-95, 34.0500%. Thus this is
+evidence for further study of selection, not a proof that changing
+crack counts alone caused the gains. No new fixed-confidence or
+geometry-stratified detector recall was measured; training geometry
+coverage is not detector recall. See model.md for all per-class AP,
+effect, inference and training tables.
+
+### Reproduction and artifacts
+
+```powershell
+python scripts/train_crack_focused_model.py --dry-run
+python scripts/train_crack_focused_model.py
+python scripts/compare_crack_focused_training.py --dry-run
+python scripts/compare_crack_focused_training.py
+python scripts/visualize_crack_focused_training.py --dry-run
+python scripts/visualize_crack_focused_training.py
+```
+
+Run from the project root with the existing Python 3.11 virtual
+environment activated. The training script requires the verified Day 29
+manifest and the historical Day 20/25 training runs and reports; its
+preflight refuses to overwrite an existing Day 30 training directory.
+Commands are the completed workflow, not a request to retrain in place.
+The comparison and visualizer write timestamp-suffixed directories if
+their default output already exists. Use `--day25-dir` for a suffixed
+Day 25 evaluation directory or `--run-dir` for a suffixed Day 30
+evaluation directory when visualizing. Dry runs check inputs without
+training, inference or chart creation respectively. Preserve earlier
+reports, manifests and checkpoints.
+
+The original manifest and data YAML remain in:
+```text
+data/processed/evaluation/day29_crack_focused_subset/
+    selected_images_relative.txt
+    train_crack_focused.txt
+    data_crack_focused.yaml
+    experiment_settings.json
+    crack_geometry_coverage.csv
+```
+
+Training output (local):
+
+```text
+data/processed/training/cpu_pilot_480_20pct_6epochs_scale01_crack_focused/
+    args.yaml
+    results.csv
+    day30_experiment_settings.json
+    weights/
+        best.pt
+        last.pt
+```
+
+The run also generated training/validation batch examples, label
+preview, results.svg, BoxF1/PR/P/R curves and confusion matrices.
+Both checkpoint files were 5,468,250 bytes. Equal file size is not
+proof of encoded weight identity; use the SHA-256 hashes recorded
+in the experiment settings.
+
+Evaluation output (local):
+
+```text
+data/processed/evaluation/
+    day30_crack_focused_training/
+        checkpoint_crack_focused_comparison.csv
+        checkpoint_per_class_comparison.csv
+        crack_focused_training_effect.csv
+        historical_baseline_check.csv
+        experiment_settings.json
+        charts/
+            overall_metric_comparison.png
+            per_class_ap_comparison.png
+            weak_class_ap_comparison.png
+            crack_ap_comparison.png
+            crack_focused_training_effect.png
+            inference_time_comparison.png
+            epoch_metric_comparison.png
+            training_validation_loss.png
+```
+
+Report contents: 6 overall rows, 36 per-class rows, 66 comparison
+effect rows and 116 historical check rows. The chart script checked
+all these reports and the 18 epoch rows (three histories of six
+epochs) before generating eight charts. They cover overall metrics,
+per-class AP, weak classes, crack AP, same-resolution changes,
+inference timing, epoch-wise performance and loss. The figures were
+reviewed; the epoch plots use the original 480px training logs,
+not the separate matched best-checkpoint evaluations. The visualization
+process did not modify source reports or labels.
+
+Day 31 is proposed to measure matched fixed-confidence and
+geometry-dependent detection performance; it must preserve the
+original dataset and existing checkpoint identities. Independent
+expert adjudication of the 13 Day 28 candidates remains pending.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -3650,9 +3847,30 @@ reproducible controlled comparisons.
   images. The near-zero objective is not model loss or evidence
   of better detection, and the heuristic is not a globally
   optimality-certified solution. The thin-only stratum has only
-  nine full-training instances. No new training or evaluation
-  occurred; crack AP, recall, false positives and generalization
-  must be measured in a controlled follow-up.
+  nine full-training instances. Day 29 itself did not train a
+  model; Day 30 measured AP on validation, while fixed-confidence
+  recall, false positives and generalization require follow-up.
+
+- Day 30 is a single-seed, six-epoch pilot. A fixed image budget is
+  not a fixed instance budget: 36 images changed relative to Day 25
+  training and 98 additional existing crack labels were selected.
+  Class counts, image context and geometry can affect learning;
+  results do not isolate the causal effect of crack count or establish
+  statistical significance. The Day 28 unresolved annotations were
+  not expert-corrected.
+- Crack AP50-95 remains very low (best 2.3005%); the weak-class mean
+  is only 6.4912% at best. Day 30 improves crack AP at both resolutions
+  but does not replace Day 20 as the overall mAP50-95 leader.
+  Precision falls at both matched resolutions against Day 25;
+  glass and tire AP remain below Day 20. AP is not fixed-confidence
+  recall, and Day 30 has not been compared using the Day 26 diagnostic
+  operating-point protocol.
+- The original validation set is reused for model development.
+  No independent test results, multi-seed uncertainty estimates,
+  domain-shift study or production-readiness guarantees exist.
+  Declining six-epoch losses do not prove absence of overfitting;
+  single-run CPU forward-pass timings do not establish end-to-end
+  deployment latency.
 
 ---
 
@@ -3849,10 +4067,27 @@ The original dataset remains unchanged.
 - Original training label hash and earlier subset manifests verified.
   Ten local output files (six CSVs, one JSON, two image lists and
   one dataset YAML) and eight charts were generated and reviewed.
-- Day 29 created no new checkpoint or evaluation metrics. Day 20
-  remains the best overall validation checkpoint; Day 30 controlled
-  crack-focused retraining is planned. Independent expert annotation
-  review, full training and reserved-test evaluation remain pending.
+- Day 29 itself produced no checkpoint; its verified subset was
+  used for Day 30.
+
+- Day 30 completed fresh six-epoch YOLO11n CPU training on the
+  verified Day 29 crack-focused manifest (563 images, 1340 labels),
+  then evaluated the Day 20, Day 25 and Day 30 best checkpoints
+  at both 320px and 480px on the original 810-image validation split.
+- The best crack AP50-95 was Day 30 / 320px (2.3005%); the best
+  weak-class mean AP50-95 was Day 30 / 480px (6.4912%).
+  Day 30 / 480px also had the highest recall (49.76%) and mAP50
+  (45.59%) among these six evaluations.
+- Day 20 / 480px still leads overall mAP50-95 (34.0500% versus
+  Day 30's 33.7150%). At the same 480px resolution Day 30 improved
+  crack AP over Day 25 by 1.6074 percentage points, but precision
+  fell by 16.1740 points. Day 30 remains experimental.
+- All 116 historical reproducibility checks passed within 0.02 pp
+  (maximum reported difference 0.000000 pp). Six validation runs,
+  four CSVs, one JSON evaluation record and eight charts completed.
+  Original labels, source manifests and historical checkpoints were
+  preserved; no reserved-test evaluation or independent annotation
+  correction was performed.
 
 ---
 
@@ -3867,13 +4102,12 @@ The original dataset remains unchanged.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Day 30 (planned): train a fresh YOLO11n model on the verified
-  Day 29 563-image manifest, matching the Day 20 / Day 25 CPU
-  training settings except dataset selection and run naming.
-  Use fraction 1.0 on the explicit 563-image list, not 0.20.
-  Compare all three checkpoints on the unchanged original
-  validation set using matched evaluation settings at 320px
-  and 480px. Keep the reserved test split unused for tuning.
+- Day 31 (proposed): compare fixed-confidence detection diagnostics
+  for Day 20, Day 25 and Day 30 at matched 320px and 480px settings.
+  Measure crack TP, FP, FN, precision, recall, pooled F1 and weak-class
+  geometry-stratified recall; retain the old checkpoints and compare
+  operating-point trade-offs. Keep the original validation split and
+  reserve the test split for independent final evaluation.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -3884,4 +4118,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 29 / 90**
+**Development Stage: Day 30 / 90**
