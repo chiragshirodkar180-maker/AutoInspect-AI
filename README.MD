@@ -24,7 +24,7 @@ and the final inspection application are planned features.
 
 ## Project Status
 
-**Under Development - Day 28 of 90 Completed**
+**Under Development - Day 29 of 90 Completed**
 
 | Milestone | Status |
 |-----------|--------|
@@ -65,6 +65,10 @@ and the final inspection application are planned features.
 | AI-assisted provisional review of 48 crack annotations and nine charts | Completed |
 | Day 28 targeted AI-assisted crack review and dataset integrity verification | Completed |
 | Nine analysis reports and eight statistical visualization charts | Completed |
+| Day 29 same-budget crack-focused subset optimization | Completed |
+| Day 29 manifest verification, six CSV reports and eight charts | Completed |
+| Day 30 controlled crack-focused retraining and evaluation | Planned |
+
 | Independent human annotation review and verified corrections | Pending |
 
 | Full-dataset training | Pending |
@@ -141,6 +145,16 @@ training label digest and source subset manifests matched. This is
 AI-assisted targeted review, not independent human verification or a
 dataset-wide annotation error estimate. No labels, weights or splits
 changed and no new model-performance metrics were produced.
+
+Day 29 created a crack-focused 563-image candidate subset from Day 24
+without modifying original training labels. Crack annotation coverage
+increased from 19.97% (130/651) to 35.02% (228/651); small or thin
+crack labels increased from 54 to 103, and all five noncrack raw
+class counts remained equal to Day 24. The candidate retains 527
+Day 24 images and replaces 36. Ten local output files and eight
+charts were generated and reviewed. No model training, inference
+or validation/test scanning occurred; the Day 20 model remains
+the overall experimental baseline.
 
 ## Technology Stack
 
@@ -273,6 +287,8 @@ AutoInspectAI/
         prepare_crack_review_verification.py
         analyze_crack_review_verification.py
         visualize_crack_review_verification.py
+        create_crack_focused_subset.py
+        visualize_crack_focused_subset.py
     tests/
     main.py
     requirements.txt
@@ -354,6 +370,8 @@ that the API, dashboard or database is already implemented.
 - Day 26 controlled confidence, paired crack, and weak-class geometry comparison with twelve charts.
 - Day 27 training-only crack annotation audit, stratified provisional review and nine statistical charts.
 - Day 28 seeded local review packet, AI-assisted annotation follow-up, decision verification, nine reports and eight statistical charts.
+- Day 29 deterministic same-budget crack-focused selection, verified manifest and dataset configuration, six CSV reports and eight statistical charts.
+
 
 - Seven weak-class and crack diagnostic charts.
 
@@ -776,6 +794,27 @@ detection remains a major limitation.
   evaluation metrics were produced. Independent expert review, verified
   corrections, reliable crack detection, full training and independent
   test evaluation remain pending.
+
+### Day 29 - Crack-Focused Training Subset
+
+- Day 29 created a verified crack-focused 563-image training manifest
+  by seeded one-for-one swaps starting from Day 24; 36 of 200000
+  proposals were accepted (seed 29), with objective 1.729889 to
+  0.000006. All four crack geometry targets were reached.
+- Crack annotations increased from 130 to 228 (+75.38%); original
+  crack annotation coverage rose from 19.97% to 35.02%.
+  Crack-containing images increased from 86 to 114, and small or
+  thin crack labels from 54 to 103 (+90.74%).
+- The five noncrack raw class counts were unchanged. Day 29 retains
+  527 of Day 24's 563 images (93.61%), replacing 36; total raw labels
+  increased from 1242 to 1340. The original dataset is unchanged.
+- Original training label hash and earlier subset manifests verified.
+  Ten local output files (six CSVs, one JSON, two image lists and
+  one dataset YAML) and eight charts were generated and reviewed.
+- Day 29 created no new checkpoint or evaluation metrics. Day 20
+  remains the best overall validation checkpoint; Day 30 controlled
+  crack-focused retraining is planned. Independent expert annotation
+  review, full training and reserved-test evaluation remain pending.
 
 ## Annotation Visualization Results (Day 8)
 
@@ -4076,6 +4115,195 @@ checkpoint or model-performance gain.
 
 ---
 
+## Day 29 - Same-Budget Crack-Focused Dataset Optimization
+
+### Objective and motivation
+
+The Day 25 class-aware pilot did not improve crack AP50-95 relative
+to Day 20. Day 26 confirmed zero correct crack matches at confidence
+0.20 and 0.25 for the Day 25 checkpoint at either evaluated resolution.
+Days 27 and 28 identified annotation geometry and possible ambiguity
+as research questions, not proven causes. Day 29 tests a different
+training representation while preserving all original labels and
+the 563-image training budget. Independent review of the 13 unresolved
+Day 28 cases remains pending; their provisional judgments are not
+used by the selection algorithm.
+
+### Completed tasks
+
+- Revalidated Day 27 / 28 audit inputs, original training labels
+  and the Day 20 / 24 source manifests.
+- Implemented a deterministic crack-focused whole-image swap heuristic.
+- Set a 228-crack target with four exclusive geometry targets.
+- Constrained noncrack class annotation coverage to 18%-22%.
+- Generated and verified a 563-image training manifest and dataset YAML.
+- Reconciled six CSV reports and experiment metadata.
+- Generated and visually reviewed eight statistical charts.
+
+### Same-budget subset comparison
+
+| Metric | Day 20 sorted subset | Day 24 class-aware subset | Day 29 crack-focused subset |
+|--------|----------------------|---------------------------|-----------------------------|
+| Unique training images | 563 | 563 | 563 |
+| Fraction of full training images | 19.99% | 19.99% | 19.99% |
+| Raw annotations | 1191 | 1242 | 1340 |
+| Coverage of 6211 training annotations | 19.18% | 20.00% | 21.57% |
+| Crack-containing images (of 434) | 75 | 86 | 114 |
+| Crack-image coverage | 17.28% | 19.82% | 26.27% |
+| Crack annotations (of 651) | 109 | 130 | 228 |
+| Crack annotation coverage | 16.74% | 19.97% | 35.02% |
+| Small or thin crack annotations (of 268) | 47 | 54 | 103 |
+| Small or thin crack coverage | 17.54% | 20.15% | 38.43% |
+
+Day 29 adds 98 existing crack annotations relative to Day 24, a
+75.38% relative increase (15.05 percentage points of original
+crack annotation coverage), while all five noncrack raw class
+counts remain unchanged. Small or thin crack annotations increase
+from 54 to 103 (+90.74%). No extra training image slots are used.
+
+### Crack geometry coverage at nominal 480px
+
+| Exclusive crack geometry stratum | Full training | Day 20 | Day 24 | Day 29 target | Day 29 achieved | Day 29 coverage |
+|---------------------------------|---------------|--------|--------|---------------|-----------------|-----------------|
+| Small and thin | 175 | 30 | 35 | 70 | 70 | 40.00% |
+| Small only | 84 | 14 | 17 | 30 | 30 | 35.71% |
+| Thin only | 9 | 3 | 2 | 3 | 3 | 33.33% |
+| Neither | 383 | 62 | 76 | 125 | 125 | 32.64% |
+| Total | 651 | 109 | 130 | 228 | 228 | 35.02% |
+
+Small means projected box area below 1024 square pixels; thin
+means projected shorter side below 16 pixels. These are project
+diagnostics, not physical damage dimensions or severity labels.
+The thin-only stratum has just nine original annotations.
+
+### Selection and integrity
+
+| Parameter | Final result |
+|-----------|--------------|
+| Selection seed | 29 |
+| Proposed swaps evaluated | 200000 |
+| Accepted swaps | 36 |
+| Initial weighted objective | 1.729889 |
+| Final weighted objective | 0.000006 |
+| Crack target achieved | 228 / 228 |
+| Four geometry targets achieved | Yes |
+| Noncrack 18%-22% coverage constraints | Satisfied |
+| Day 24 crack-stratum minimum counts | Satisfied |
+
+Objective values are rounded to six decimals as reported.
+The objective measures dataset representation, not model loss, AP,
+recall or accuracy. All five noncrack counts happened to match
+Day 24 exactly; identical counts were not a hard equality
+constraint. No new annotations were drawn or added to the source
+dataset. The additional 98 raw crack annotation rows relative to
+Day 24 are existing annotations on selected images.
+
+The optimization starts from Day 24, scores each candidate with
+weighted squared relative count error, and accepts feasible
+strictly improving swaps. Each selected image retains every
+original label. The target 228 and the geometry targets are
+experimental design choices, not model-performance targets.
+
+| Pair | First only | Shared | Second only | Union | Jaccard |
+|------|------------|--------|-------------|-------|---------|
+| Day 20 / Day 24 | 442 | 121 | 442 | 1005 | 12.04% |
+| Day 20 / Day 29 | 444 | 119 | 444 | 1007 | 11.82% |
+| Day 24 / Day 29 | 36 | 527 | 36 | 599 | 87.98% |
+
+Jaccard is shared images divided by unique images in the pairwise
+union, not by the subset size. Day 29 retains 527/563 (93.61%) of
+Day 24 images and replaces 36/563 (6.39%). Both populations still
+contain 563 distinct images.
+
+| Verification | Result |
+|--------------|--------|
+| Full original training images / label rows | 2816 / 6211 |
+| Full original training crack images / labels | 434 / 651 |
+| Day 20 and Day 24 manifest identities and source split paths | Verified |
+| Original training label digest | Matches Day 27 / 28 |
+| Day 29 candidate relative manifest and installed loader | Verified, 563 unique original training images |
+| Validation and reserved test image scanning | None |
+| Original labels edited | Zero |
+| Prior provisional review decisions used for selection | No |
+| New training, inference or checkpoint evaluation | None |
+
+Original training label digest (SHA-256):
+
+```text
+70f645b3979ee6a6157bf9fca9c4def65b9f4893a36232a6cbfca7859d65dae8
+```
+
+Day 29 selected relative-image manifest digest (SHA-256, LF-joined
+names without terminal newline for the digest):
+
+```text
+6e76998f55e0b4829dff2e7a78d2181037280d9077da7902a84eff0917efb4c7
+```
+
+The script recomputes training label geometry and the source label
+content digest, verifies the Day 20 and Day 24 relative manifests
+and the Day 24 loader-file digest, then verifies the Day 29
+absolute-path loader manifest using the installed image loader.
+The selected loader-file hash, exact objective parameters, NumPy
+and Ultralytics versions, seed, accepted swaps, actual feature counts
+and target results are preserved in experiment_settings.json.
+The original training label digest is not a fingerprint of all image
+bytes, and validation/test image bytes were not scanned on Day 29.
+
+### Implementation and outputs
+
+Implemented scripts:
+
+- scripts/create_crack_focused_subset.py
+- scripts/visualize_crack_focused_subset.py
+
+The selector audited original training data and wrote a separate
+manifest, configuration and comparison reports. The visualizer
+reads saved reports and does not modify source files. Eight charts
+were generated and visually reviewed. The generated dataset YAML
+references train_crack_focused.txt and the original validation and
+reserved test paths; use fraction 1.0 for the explicit subset.
+
+```text
+data/processed/evaluation/
+    day29_crack_focused_subset/
+        subset_summary.csv
+        class_coverage.csv
+        crack_geometry_coverage.csv
+        image_selection.csv
+        subset_overlap.csv
+        optimization_trace.csv
+        experiment_settings.json
+        selected_images_relative.txt
+        train_crack_focused.txt
+        data_crack_focused.yaml
+        charts/
+            class_annotation_coverage.png
+            class_image_coverage.png
+            crack_subset_coverage.png
+            crack_geometry_coverage.png
+            annotation_composition.png
+            annotation_change_vs_day24.png
+            optimization_objective.png
+            subset_image_overlap.png
+```
+
+### Interpretation and next stage
+
+Day 29 demonstrates that more difficult crack examples can be
+represented at a fixed training image budget while preserving
+noncrack raw counts. It does not establish improved YOLO detection.
+Thirty-six images were replaced and raw annotation totals changed,
+so the comparison cannot isolate crack count as the sole mechanism.
+The original dataset and earlier checkpoints remain untouched.
+Day 20 / 480px remains the best overall validation mAP50-95
+checkpoint (34.05%); Day 25 / 480px remains a separate weak-class
+reference. On Day 30, the plan is matched CPU retraining on the
+new list and controlled validation comparison against both
+checkpoints. The reserved test split remains untouched.
+
+---
+
 ## Current Experimental Model
 
 | Property | Best overall validation mAP50-95 configuration |
@@ -4124,9 +4352,9 @@ Day 26 re-evaluated the fixed-confidence diagnostics. Day 20 at
 (33.60%); Day 25 at that same setting achieved 33.33% pooled F1
 and 18.92% weak-class recall. Both checkpoints remain experimental.
 
-Days 27 and 28 analyzed training annotations only. The recorded model
-comparison metrics above are unchanged; no new checkpoint or operating
-point was tested.
+Days 27 and 28 analyzed training annotations, and Day 29 created a
+training subset only. The recorded model comparison metrics above
+are unchanged; no new checkpoint or operating point was tested.
 
 ## Evaluation Metrics
 
@@ -4201,6 +4429,9 @@ combined localization and classification performance.
 | prepare_crack_review_verification.py | Verify sources and generate seeded local review packet with export |
 | analyze_crack_review_verification.py | Validate all decisions, analyze paired review status changes and generate nine reports |
 | visualize_crack_review_verification.py | Reconcile reports with review exports and generate eight charts |
+| create_crack_focused_subset.py | Select and verify a same-budget crack-enriched original training image manifest |
+| visualize_crack_focused_subset.py | Reconcile Day 29 manifests, reports and objective trace; generate eight charts |
+
 
 
 ## Installation
@@ -4615,6 +4846,24 @@ existing completed packet, do not rerun preparation in place. Keep the
 original Day 27 reports, the Day 28 manifest and exported decisions
 together for reproducibility.
 
+### Day 29 - Crack-Focused Subset Selection and Visualization
+
+```powershell
+python scripts/create_crack_focused_subset.py --dry-run
+python scripts/create_crack_focused_subset.py
+python scripts/visualize_crack_focused_subset.py --dry-run
+python scripts/visualize_crack_focused_subset.py
+```
+
+Run from the project root with the existing Python virtual environment
+activated. The selector reuses scripts/audit_training_dataset.py, the
+installed Ultralytics loader, Pillow, PyYAML and NumPy. The visualizer
+reuses the selection report functions and uses Matplotlib. Dry runs
+perform the candidate computation or report validation without creating
+the respective output. The real runs refuse to overwrite existing
+output directories. Preserve the original verified manifests and
+reports rather than rerunning in place.
+
 ### Generated Reports
 
 ```text
@@ -4866,6 +5115,26 @@ data/processed/evaluation/
             crack_review_agreement.png
             crack_expert_review_candidates.png
             crack_changed_decisions.png
+    day29_crack_focused_subset/
+        subset_summary.csv
+        class_coverage.csv
+        crack_geometry_coverage.csv
+        image_selection.csv
+        subset_overlap.csv
+        optimization_trace.csv
+        experiment_settings.json
+        selected_images_relative.txt
+        train_crack_focused.txt
+        data_crack_focused.yaml
+        charts/
+            class_annotation_coverage.png
+            class_image_coverage.png
+            crack_subset_coverage.png
+            crack_geometry_coverage.png
+            annotation_composition.png
+            annotation_change_vs_day24.png
+            optimization_objective.png
+            subset_image_overlap.png
 ```
 
 Generated training outputs include model weights,
@@ -4876,7 +5145,7 @@ The generated files are retained locally.
 
 ## Project Documentation
 
-- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 28.
+- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 29.
 - [Model Documentation](docs/model.md) - Complete model development history, experimental training, evaluation and current limitations.
 
 ## Upcoming Features
@@ -4890,8 +5159,13 @@ The generated files are retained locally.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Plan controlled crack-focused experiments; compare against unchanged
-  Day 20 and Day 25 checkpoints using common validation settings.
+- Day 30 (planned): train a fresh YOLO11n model on the verified
+  Day 29 563-image manifest, matching the Day 20 / Day 25 CPU
+  training settings except dataset selection and run naming.
+  Use fraction 1.0 on the explicit 563-image list, not 0.20.
+  Compare all three checkpoints on the unchanged original
+  validation set using matched evaluation settings at 320px
+  and 480px. Keep the reserved test split unused for tuning.
 - Further controlled augmentation experiments guided by Day 21 and Day 22 diagnostics.
 - Further controlled training coverage and duration experiments.
 - Use Day 19 diagnostic evidence to guide further controlled experiments.
@@ -5016,6 +5290,21 @@ The generated files are retained locally.
   Training label digest and subset manifest identity were verified;
   image bytes were not fingerprinted on Day 27. No corrections or
   new training/evaluation results were produced.
+- Day 29 deliberately enriched the training subset for crack
+  annotations, reaching 228/651 (35.02%) with 563 unique images.
+  It retains all five Day 24 noncrack annotation counts, but 36
+  images were replaced; instance composition, noncrack image
+  coverage, annotation density and geometry can differ.
+  The extra 98 crack annotations are existing labels, not newly
+  annotated or expert-corrected labels. The 13 unresolved Day 28
+  cases remain advisory and were not used to exclude or relabel
+  images. The near-zero objective is not model loss or evidence
+  of better detection, and the heuristic is not a globally
+  optimality-certified solution. The thin-only stratum has only
+  nine full-training instances. No new training or evaluation
+  occurred; crack AP, recall, false positives and generalization
+  must be measured in a controlled follow-up.
+
 - Full independent annotation quality inspection remains pending.
 - CPU-based training may be computationally slow.
 
@@ -5053,7 +5342,7 @@ https://www.ultralytics.com/license
 
 ---
 
-**AutoInspect AI - Day 28 / 90**
+**AutoInspect AI - Day 29 / 90**
 
 Developed by Chirag Shirodkar as an ongoing computer
 science capstone project.
