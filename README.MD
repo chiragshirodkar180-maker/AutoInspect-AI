@@ -24,7 +24,7 @@ and the final inspection application are planned features.
 
 ## Project Status
 
-**Under Development - Day 27 of 90 Completed**
+**Under Development - Day 28 of 90 Completed**
 
 | Milestone | Status |
 |-----------|--------|
@@ -63,6 +63,8 @@ and the final inspection application are planned features.
 | Twelve confidence, paired-transition and geometry charts | Completed |
 | Day 27 training-only crack annotation audit | Completed |
 | AI-assisted provisional review of 48 crack annotations and nine charts | Completed |
+| Day 28 targeted AI-assisted crack review and dataset integrity verification | Completed |
+| Nine analysis reports and eight statistical visualization charts | Completed |
 | Independent human annotation review and verified corrections | Pending |
 
 | Full-dataset training | Pending |
@@ -129,6 +131,16 @@ statistical charts were generated and reviewed. These findings are
 descriptive and do not establish a dataset-wide error rate or the
 cause of poor crack detection. No labels, weights or splits changed.
 The best experimental checkpoint and operating points remain unchanged.
+
+Day 28 followed up 20 selected crack annotations in 20 training images
+(14 priority, six comparison). Seven were accepted provisionally and 13
+require further inspection. Day 27 vs. Day 28 decision agreement was
+85% for accept/further-review and 80% after five-category harmonization.
+Nine analysis reports and eight charts were generated; the original
+training label digest and source subset manifests matched. This is
+AI-assisted targeted review, not independent human verification or a
+dataset-wide annotation error estimate. No labels, weights or splits
+changed and no new model-performance metrics were produced.
 
 ## Technology Stack
 
@@ -258,6 +270,9 @@ AutoInspectAI/
         visualize_class_aware_confidence.py
         audit_crack_annotations.py
         visualize_crack_annotation_audit.py
+        prepare_crack_review_verification.py
+        analyze_crack_review_verification.py
+        visualize_crack_review_verification.py
     tests/
     main.py
     requirements.txt
@@ -338,6 +353,7 @@ that the API, dashboard or database is already implemented.
 - Day 25 matched-budget retraining, controlled checkpoint comparison and seven training/evaluation charts.
 - Day 26 controlled confidence, paired crack, and weak-class geometry comparison with twelve charts.
 - Day 27 training-only crack annotation audit, stratified provisional review and nine statistical charts.
+- Day 28 seeded local review packet, AI-assisted annotation follow-up, decision verification, nine reports and eight statistical charts.
 
 - Seven weak-class and crack diagnostic charts.
 
@@ -743,6 +759,23 @@ detection remains a major limitation.
   remained unchanged; no inference or retraining was performed.
 - Independent human verification, reliable crack detection, full-dataset
   training and independent test evaluation remain pending.
+
+### Day 28 - Targeted Crack Annotation Follow-up
+
+- Day 28 completed a targeted AI-assisted follow-up of 20 crack annotations
+  in 20 distinct training images: 14 priority and six comparison cases
+  (selection seed 28). The completed review export passed validation.
+- Seven cases were accepted provisionally and 13 were retained for
+  further inspection (7 class-only, 2 box-only, 1 both and 3 unclear).
+- Binary accept/further-review agreement with the paired Day 27 decisions
+  was 17/20 (85%); harmonized five-category agreement was 16/20 (80%).
+  V009, V015, V018 and V019 changed mapped decisions.
+- Source training label digest and Day 20/24 subset manifests matched;
+  nine local analysis reports and eight charts were generated and reviewed.
+- No new labels, training subset, checkpoint, inference results or
+  evaluation metrics were produced. Independent expert review, verified
+  corrections, reliable crack detection, full training and independent
+  test evaluation remain pending.
 
 ## Annotation Visualization Results (Day 8)
 
@@ -3790,6 +3823,259 @@ creates a blank template and does not assign semantic review statuses.
 
 ---
 
+## Day 28 - Targeted AI-Assisted Crack Annotation Review and Statistical Analysis
+
+### Objective and Scope
+
+Day 28 focused on targeted annotation review, packet validation,
+decision comparison and statistical visualization following the training
+crack audit. This step investigates annotation uncertainty as one of
+several possible contributors to unresolved crack detection failures.
+It did not train a model, execute new inference or set a new operating
+threshold.
+
+### Review Selection and Workflow
+
+Day 28 followed up the Day 27 provisional stratified review of 48
+crack annotations in 47 original training images. It did not create a
+new training subset or independently sample the entire CarDD dataset.
+
+- Reviewed all 14 Day 27 cases identified for further inspection
+  (priority group).
+- Selected six previously visually acceptable comparison cases using
+  seed 28 and geometry-stratum quotas of 2 small-and-thin, 2 small-only,
+  1 thin-only and 1 neither. Selection excluded already used images.
+- Shuffled the 20 cases and assigned verification IDs V001-V020.
+  The packet contains 20 distinct annotations in 20 distinct images.
+- Prepared a local browser interface with an original-image link,
+  target box overlay, optional other boxes, zoom, five decision options,
+  evidence notes, progress tracking and JSON export. The prior Day 27
+  status and group were withheld from the review page.
+- Recorded the completed decisions with AI-assisted recommendations
+  based on the Day 27 rendered review panels and exported them through
+  the interface. This is an AI-assisted follow-up, not independent
+  human verification, a blinded independent study or expert ground truth.
+- Verified all 20 decision IDs and nonempty evidence notes, the matching
+  packet ID and the source selection before producing the analysis.
+
+Review IDs and annotation indices refer to the original training labels
+(YOLO crack class 2). The five review categories are advisory judgments,
+not new YOLO class IDs.
+
+### Day 28 Decision Outcomes
+
+| Decision | Cases | Share of 20 |
+|----------|------:|------------:|
+| Accept existing crack annotation | 7 | 35.0% |
+| Bounding box needs review | 2 | 10.0% |
+| Damage class needs review | 7 | 35.0% |
+| Both class and box need review | 1 | 5.0% |
+| Unclear / needs expert review | 3 | 15.0% |
+| **Total** | **20** | **100.0%** |
+
+Seven annotations were provisionally accepted and 13 require further
+inspection. The 65% further-inspection share is a descriptive result of
+this deliberately enriched sample, not a confirmed annotation error rate.
+
+### Selection Group and Geometry Breakdown
+
+| Selection group | Reviewed | Accepted | Further review |
+|-----------------|---------:|---------:|---------------:|
+| Priority (previously flagged) | 14 | 2 | 12 |
+| Comparison (previously acceptable) | 6 | 5 | 1 |
+| **Total** | **20** | **7** | **13** |
+
+| Nominal 480px geometry | Reviewed | Accepted | Further review |
+|------------------------|---------:|---------:|---------------:|
+| Small and thin | 7 | 3 | 4 |
+| Small only | 6 | 2 | 4 |
+| Thin only | 3 | 1 | 2 |
+| Neither | 4 | 1 | 3 |
+| **Total** | **20** | **7** | **13** |
+
+The geometry definitions are the same as Day 27: small projected box
+area below 1,024 px²; thin projected shorter side below 16 px. The four
+strata are mutually exclusive and describe projected boxes, not physical
+damage dimensions or severity. Their small, unequal, selected denominators
+do not support generalizing review rates to all training annotations.
+
+### Day 27 vs. Day 28 Decision Agreement
+
+For a matched comparison, the original Day 27 status vocabulary was
+explicitly harmonized to the Day 28 five-category rubric:
+
+| Day 27 original status | Day 28 comparable category |
+|------------------------|----------------------------|
+| correct | accept |
+| loose_box, incomplete_box | box_needs_review |
+| ambiguous_class, wrong_class | class_needs_review |
+| unclear_damage, uncertain, other | unclear |
+| No direct Day 27 equivalent | both_need_review |
+
+For the binary comparison, accept stays accept; all other categories
+are grouped as further review. Rows are Day 27 assignments, columns
+are Day 28 decisions, for exactly the same 20 cases.
+
+| Day 27 / Day 28 | Accept | Further review | Total |
+|-----------------|-------:|---------------:|------:|
+| Accept | 5 | 1 | 6 |
+| Further review | 2 | 12 | 14 |
+| **Total** | **7** | **13** | **20** |
+
+Binary accept/further-review agreement is (5 + 12) / 20 = **85.0%**.
+Five-category harmonized agreement is (5 + 2 + 7 + 0 + 2) / 20 =
+**80.0%**.
+
+| Day 27 mapped / Day 28 | Accept | Box review | Class review | Both review | Unclear |
+|------------------------|-------:|-----------:|-------------:|------------:|--------:|
+| Accept | 5 | 0 | 0 | 1 | 0 |
+| Box review | 1 | 2 | 0 | 0 | 0 |
+| Class review | 0 | 0 | 7 | 0 | 1 |
+| Both review | 0 | 0 | 0 | 0 | 0 |
+| Unclear | 1 | 0 | 0 | 0 | 2 |
+
+Neither agreement percentage measures detection accuracy, annotation
+correctness or independent inter-rater reliability. The review phases
+reuse the same source annotations and AI-assisted methodology; the
+harmonized comparison is not exact agreement of their original
+different status vocabularies.
+
+### Changed Decisions and Advisory Review Queue
+
+| Verification ID | Day 27 original | Day 27 mapped | Day 28 decision |
+|-----------------|-----------------|---------------|-----------------|
+| V009 | Uncertain | Unclear | Accept |
+| V015 | Incomplete box | Box review | Accept |
+| V018 | Correct | Accept | Both review |
+| V019 | Ambiguous class | Class review | Unclear |
+
+There were four harmonized changes; only V009, V015 and V018 changed
+binary disposition. V019 remained a further-review case. A changed
+judgment does not establish which decision is correct.
+
+- Class rubric check: 8 candidates (7 class-only plus 1 combined).
+- Bounding box extent check: 3 candidates (2 box-only plus 1 combined).
+- Unclear evidence requiring expertise: 3 candidates.
+- Unique further-review queue: 13 cases; the class and box counts
+  overlap by one. The two categories must not be added as disjoint
+  groups.
+
+The advisory queue retains original annotation identities, the prior
+and current review statuses, evidence notes and suggested follow-up
+actions. No new class labels or corrected boxes were written.
+
+### Data Integrity and Reproducibility
+
+The local Day 28 preparation and analysis runs completed successfully.
+They reconstructed the seeded queue from the Day 27 reports and
+rechecked the original 2,816-image training split (6,211 annotations,
+including 651 crack annotations), original training label digest
+and both 563-image source subset manifests. All checks matched.
+The actual analysis generated nine reports, and the visualization
+stage reconciled them with the exported decisions and generated eight
+charts. The visualizer used report and digest metadata rather than a
+new live scan of every image.
+
+| Setting | Value |
+|---------|-------|
+| Dataset split | Original training only |
+| Verification selection seed | 28 |
+| Ultralytics version | 8.4.251 |
+| Original label digest (SHA-256) | `70f645b3979ee6a6157bf9fca9c4def65b9f4893a36232a6cbfca7859d65dae8` |
+| Source Day 27 review CSV SHA-256 | `1525bdd56325c41cbb75b2a972f2eccae7d226792b363b02c0e7d3dbbc4e7bf2` |
+| Review packet ID | `f239cd02444ce1e0341d017d844715ddbfaa67da24a7439ba8343b6a519bd44b` |
+| Independent expert ground truth | No |
+| Original labels edited by Day 28 scripts | No |
+| Training or inference performed | No |
+| Validation/test images accessed for Day 28 | No |
+
+The label digest matches Day 27. This verifies the source label
+identity and subset selection, but not semantic correctness of the
+labels or byte-level identity of every original image; image bytes
+were not fingerprinted on Day 27. Original validation and reserved
+test splits remain unchanged. No model weights or thresholds were
+changed.
+
+### Generated Reports and Visualizations
+
+Local paths relative to `data/processed/evaluation/`:
+
+```text
+    day28_crack_review_verification/
+        review.html
+        review_manifest.csv
+        review_settings.json
+        review_decisions.json
+        analysis/
+            analysis_report.md
+            analysis_summary.json
+            binary_transitions.csv
+            decision_breakdown.csv
+            geometry_breakdown.csv
+            group_breakdown.csv
+            harmonized_transitions.csv
+            review_comparison.csv
+            review_priority_queue.csv
+        charts/
+            crack_review_outcomes.png
+            crack_review_by_group.png
+            crack_review_by_geometry.png
+            crack_binary_transitions.png
+            crack_harmonized_transitions.png
+            crack_review_agreement.png
+            crack_expert_review_candidates.png
+            crack_changed_decisions.png
+```
+
+All review exports, evidence notes, generated reports, charts and
+CarDD images remain local; they are not required Git-tracked artifacts.
+The tracked scripts and project documentation describe the reproducible
+workflow.
+
+### Reproduction Commands
+
+```powershell
+python scripts/prepare_crack_review_verification.py --dry-run
+python scripts/prepare_crack_review_verification.py
+# Open review.html, inspect the cases, and save/export all decisions.
+# Save review_decisions.json beside review_manifest.csv and review_settings.json.
+python scripts/analyze_crack_review_verification.py --dry-run
+python scripts/analyze_crack_review_verification.py
+python scripts/visualize_crack_review_verification.py --dry-run
+python scripts/visualize_crack_review_verification.py
+```
+
+Run from the project root with the Python virtual environment activated.
+The preparation and analysis scripts reuse the Day 23 and Day 27 audit
+helpers; the visualization script uses Matplotlib and NumPy and reads
+the saved review and reports rather than rescanning the images.
+Preserve existing output directories before rerunning a generation
+command; the scripts refuse to overwrite them. Dry runs validate data
+without creating the corresponding packet, reports or charts. For an
+existing completed packet, do not rerun preparation in place. Keep the
+original Day 27 reports, the Day 28 manifest and exported decisions
+together for reproducibility.
+
+### Interpretation and Next Experiment
+
+Class ambiguity is the largest specific advisory concern. Clarify
+cracks versus scratches, paint/coating damage, deformation, punctures
+and displaced panel seams, while recognizing that open fractures can
+still be valid crack labels. Independent review is necessary for the
+13 outstanding cases and useful for checking accepted cases. If changes
+are eventually justified, record them with source IDs and reviewer
+evidence in a separate versioned training-only label copy; keep original
+CarDD labels and evaluation splits unchanged.
+
+Plan controlled crack-focused experiments only after the rubric and
+training inputs are defined. Keep the Day 20 and Day 25 baselines,
+isolate the planned change, evaluate on the original validation split,
+and monitor overall and all six class metrics. Do not use the reserved
+test split for tuning. Day 28 produced no new AP, mAP, F1, recall,
+checkpoint or model-performance gain.
+
+---
+
 ## Current Experimental Model
 
 | Property | Best overall validation mAP50-95 configuration |
@@ -3838,8 +4124,9 @@ Day 26 re-evaluated the fixed-confidence diagnostics. Day 20 at
 (33.60%); Day 25 at that same setting achieved 33.33% pooled F1
 and 18.92% weak-class recall. Both checkpoints remain experimental.
 
-Day 27 analyzed training annotations only. The recorded model comparison
-metrics above are unchanged; no new checkpoint or operating point was tested.
+Days 27 and 28 analyzed training annotations only. The recorded model
+comparison metrics above are unchanged; no new checkpoint or operating
+point was tested.
 
 ## Evaluation Metrics
 
@@ -3911,6 +4198,9 @@ combined localization and classification performance.
 | visualize_class_aware_confidence.py | Verify Day 26 reports and generate twelve diagnostic charts |
 | audit_crack_annotations.py | Read-only audit of crack geometry, overlap, subset coverage and review panels |
 | visualize_crack_annotation_audit.py | Validate saved audit reports and completed provisional review; generate nine charts |
+| prepare_crack_review_verification.py | Verify sources and generate seeded local review packet with export |
+| analyze_crack_review_verification.py | Validate all decisions, analyze paired review status changes and generate nine reports |
+| visualize_crack_review_verification.py | Reconcile reports with review exports and generate eight charts |
 
 
 ## Installation
@@ -4301,6 +4591,30 @@ charts before any rerun; the scripts refuse to overwrite their output.
 The AI-assisted review decisions must be supplied separately; the audit
 creates a blank template and does not assign semantic review statuses.
 
+### Day 28 - Targeted Crack Review, Analysis and Visualization
+
+```powershell
+python scripts/prepare_crack_review_verification.py --dry-run
+python scripts/prepare_crack_review_verification.py
+# Open review.html, inspect the cases, and save/export all decisions.
+# Save review_decisions.json beside review_manifest.csv and review_settings.json.
+python scripts/analyze_crack_review_verification.py --dry-run
+python scripts/analyze_crack_review_verification.py
+python scripts/visualize_crack_review_verification.py --dry-run
+python scripts/visualize_crack_review_verification.py
+```
+
+Run from the project root with the Python virtual environment activated.
+The preparation and analysis scripts reuse the Day 23 and Day 27 audit
+helpers; the visualization script uses Matplotlib and NumPy and reads
+the saved review and reports rather than rescanning the images.
+Preserve existing output directories before rerunning a generation
+command; the scripts refuse to overwrite them. Dry runs validate data
+without creating the corresponding packet, reports or charts. For an
+existing completed packet, do not rerun preparation in place. Keep the
+original Day 27 reports, the Day 28 manifest and exported decisions
+together for reproducibility.
+
 ### Generated Reports
 
 ```text
@@ -4528,6 +4842,30 @@ data/processed/evaluation/
             crack_visual_review_status.png
             crack_visual_review_by_geometry.png
             crack_indicators_vs_visual_review.png
+    day28_crack_review_verification/
+        review.html
+        review_manifest.csv
+        review_settings.json
+        review_decisions.json
+        analysis/
+            analysis_report.md
+            analysis_summary.json
+            binary_transitions.csv
+            decision_breakdown.csv
+            geometry_breakdown.csv
+            group_breakdown.csv
+            harmonized_transitions.csv
+            review_comparison.csv
+            review_priority_queue.csv
+        charts/
+            crack_review_outcomes.png
+            crack_review_by_group.png
+            crack_review_by_geometry.png
+            crack_binary_transitions.png
+            crack_harmonized_transitions.png
+            crack_review_agreement.png
+            crack_expert_review_candidates.png
+            crack_changed_decisions.png
 ```
 
 Generated training outputs include model weights,
@@ -4538,7 +4876,7 @@ The generated files are retained locally.
 
 ## Project Documentation
 
-- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 27.
+- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 28.
 - [Model Documentation](docs/model.md) - Complete model development history, experimental training, evaluation and current limitations.
 
 ## Upcoming Features
@@ -4548,9 +4886,12 @@ The generated files are retained locally.
 - Further investigation of weak-class predictions.
 - Small and thin damage detection improvement.
 - Targeted weak-class training experiments guided by Day 22 diagnostics.
-- Independently review the 14 provisional Day 27 inspection candidates,
-  document any justified training-only corrections separately, and test
-  crack-focused improvements under controlled conditions.
+- Obtain independent expert review of the 13 unresolved Day 28 candidates,
+  including clarification of crack-class and bounding-box criteria.
+  Document any expert-confirmed corrections in a separate versioned
+  training-only label copy; retain the original labels and splits.
+- Plan controlled crack-focused experiments; compare against unchanged
+  Day 20 and Day 25 checkpoints using common validation settings.
 - Further controlled augmentation experiments guided by Day 21 and Day 22 diagnostics.
 - Further controlled training coverage and duration experiments.
 - Use Day 19 diagnostic evidence to guide further controlled experiments.
@@ -4667,6 +5008,14 @@ The generated files are retained locally.
   Indicators and co-occurrence are not proof of labeling mistakes or
   the causes of model failure. Independent human review and controlled
   follow-up experiments remain necessary.
+- Day 28 reused a deliberately targeted 20-case sample from Day 27
+  (14 priority, six comparison). Both phases are AI-assisted; the
+  85% and 80% agreement measures do not establish independent reviewer
+  reliability, correctness or detector accuracy. The 13/20 needing
+  inspection are not confirmed errors or a full-dataset error estimate.
+  Training label digest and subset manifest identity were verified;
+  image bytes were not fingerprinted on Day 27. No corrections or
+  new training/evaluation results were produced.
 - Full independent annotation quality inspection remains pending.
 - CPU-based training may be computationally slow.
 
@@ -4704,7 +5053,7 @@ https://www.ultralytics.com/license
 
 ---
 
-**AutoInspect AI - Day 27 / 90**
+**AutoInspect AI - Day 28 / 90**
 
 Developed by Chirag Shirodkar as an ongoing computer
 science capstone project.
