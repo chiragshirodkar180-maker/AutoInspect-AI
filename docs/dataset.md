@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 30 / 90
-- Development History: Day 1 to Day 30
+- Development Stage: Day 31 / 90
+- Development History: Day 1 to Day 31
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 30.
+experiments from Day 1 through Day 31.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -3714,10 +3714,341 @@ reviewed; the epoch plots use the original 480px training logs,
 not the separate matched best-checkpoint evaluations. The visualization
 process did not modify source reports or labels.
 
-Day 31 is proposed to measure matched fixed-confidence and
-geometry-dependent detection performance; it must preserve the
-original dataset and existing checkpoint identities. Independent
+Day 31 completed matched fixed-confidence and geometry-dependent
+diagnostics on the unchanged original validation data. Independent
 expert adjudication of the 13 Day 28 candidates remains pending.
+
+---
+
+## Day 31 - Original Validation Integrity and Crack Geometry Diagnostics
+
+The dataset focus on Day 31 is unchanged validation identity, annotation
+denominators, size-stratified detection recall and paired comparisons.
+No new dataset, sampling strategy, annotation correction or training
+manifest was created. The original CarDD splits stay 2,816 train,
+810 validation and 374 test images (6,211 / 1,744 / 785 annotations).
+
+### Experimental protocol and reproducibility
+
+Day 31 extends the Day 26 fixed-confidence protocol to the Day 30
+crack-focused checkpoint. It does not train a new model. The three
+best checkpoints originate from matched six-epoch CPU YOLO11n runs,
+each using 563 training images. The Day 30 crack-focused subset
+contains 228 existing crack annotations, compared with 130 for
+Day 25 and 109 for Day 20. Other class counts were preserved
+relative to Day 25, but the selected images and instance composition
+changed. Higher raw training coverage is not itself detection recall.
+
+| Setting | Value |
+|---------|-------|
+| Checkpoints | Day 20 sorted, Day 25 class-aware, Day 30 crack-focused |
+| Original validation | 810 images, 1,744 annotations |
+| Validation class counts | Dent 501; scratch 728; crack 177; glass shatter 135; lamp broken 141; tire flat 62 |
+| Evaluated sizes | 320px and 480px |
+| Device | CPU |
+| Model-resolution cases | 6 |
+| Single-image inference calls | 4,860 |
+| Initial inference confidence | 0.01 |
+| Confidence thresholds | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50, 0.65, 0.75, 0.85, 0.90 |
+| Detailed GT thresholds | 0.01, 0.05, 0.10, 0.20, 0.25 |
+| Standard fixed comparison | 0.25 |
+| Matching IoU | 0.50 |
+| Lower diagnostic IoU | 0.10 |
+| NMS IoU | 0.70 |
+| Maximum detections per image | 300 |
+| Geometry reference | Nominal 480px projection |
+| Reserved test split | Not evaluated |
+| Training or label changes | None |
+
+Each case performs one low-confidence inference per image. The
+minimum threshold uses the retained predictions; later thresholds
+filter those post-NMS predictions by confidence greater than the
+specified threshold and repeat object matching. Thus the experiment
+does not run separate model inference for each threshold. A correct
+match requires the same damage category and IoU of at least 0.50,
+with one-to-one matching. TP, FP and FN are pooled across objects:
+precision = TP/(TP+FP), recall = TP/(TP+FN), and F1 =
+2TP/(2TP+FP+FN). Class-only F1 uses that class's counts.
+Weak recall pools the 1,406 dent, scratch and crack annotations.
+These operating-point measures are distinct from Ultralytics
+validation AP and mAP.
+
+The dry run verified historical reports, checkpoint hashes,
+training settings, original label digests and validation identity.
+A separate five-image smoke run completed 30 calls, with historical
+count comparison intentionally skipped. It was not included in the
+full-run results. The full run rechecked Day 20 and Day 25 Day 26
+baseline counts across all historical model/size/threshold/class
+combinations: 1,680 checks, zero differences. The 116 Day 30
+historical AP checks were also verified (maximum reported difference
+0.000000 pp). Original validation paths, label hashes and all three
+checkpoint hashes were rechecked after evaluation. No original
+labels, weights or source reports were changed. The 374-image,
+785-annotation test split remains reserved.
+
+### Fixed-confidence pooled metrics (confidence 0.25)
+
+| Checkpoint | Eval size | TP | FP | FN | Precision (%) | Recall (%) | Pooled F1 (%) | Weak recall (%) |
+|------------|-----------|---:|---:|---:|--------------:|-----------:|--------------:|----------------:|
+| Day 20 | 320px | 336 | 334 | 1,408 | 50.15 | 19.27 | 27.84 | 9.18 |
+| Day 20 | 480px | 467 | 579 | 1,277 | 44.65 | 26.78 | 33.48 | 14.15 |
+| Day 25 | 320px | 354 | 421 | 1,390 | 45.68 | 20.30 | 28.11 | 12.16 |
+| Day 25 | 480px | 458 | 571 | 1,286 | 44.51 | 26.26 | 33.03 | 16.29 |
+| Day 30 | 320px | 344 | 289 | 1,400 | 54.34 | 19.72 | 28.94 | 10.17 |
+| Day 30 | 480px | 493 | 564 | 1,251 | 46.64 | 28.27 | 35.20 | 16.50 |
+
+At 480px and 0.25, Day 30 gained 26 TP and removed 15 FP versus
+Day 20; versus Day 25 it gained 35 TP and removed 7 FP.
+FN fell by 26 and 35 respectively. Its pooled F1 improved by
+approximately 1.72 and 2.17 percentage points (rounded metrics).
+At 320px and 0.25 Day 30 improves pooled F1 over both earlier models,
+but weak recall (10.17%) is lower than Day 25 (12.16%).
+The gains are not uniform across classes or thresholds.
+
+### Best tested operating points
+
+| Checkpoint | Eval size | Best pooled confidence | Best pooled F1 (%) | Weak recall at pooled point (%) | Best crack confidence | Best crack F1 (%) | Crack recall at crack point (%) |
+|------------|-----------|-----------------------:|------------------:|-------------------------------:|----------------------:|-----------------:|-------------------------------:|
+| Day 20 | 320px | 0.15 | 29.57 | 13.09 | 0.05 | 5.88 | 5.08 |
+| Day 20 | 480px | 0.20 | 33.60 | 17.14 | 0.05 | 6.38 | 5.08 |
+| Day 25 | 320px | 0.15 | 29.25 | 16.29 | 0.05 | 6.11 | 3.95 |
+| Day 25 | 480px | 0.20 | 33.33 | 18.92 | 0.01 | 7.75 | 15.82 |
+| Day 30 | 320px | 0.10 | 32.56 | 19.20 | 0.05 | 11.74 | 13.56 |
+| Day 30 | 480px | 0.25 | 35.20 | 16.50 | 0.10 | 15.19 | 13.56 |
+
+Day 30 leads best tested pooled F1 and best tested crack F1 at
+both resolutions. At 480px the best crack F1 rises by 8.81 pp
+versus Day 20 and 7.44 pp versus Day 25, using each model's own
+best tested crack threshold. These are descriptive gains from
+low baselines, not accuracy percentages, statistical significance,
+or independent test performance. The pooled optimum and crack
+optimum are different; applying separate class-specific thresholds
+as a combined policy remains an untested hypothesis.
+
+### Crack detection trade-off at 480px
+
+| Confidence | Day 20 TP / FP | Day 25 TP / FP | Day 30 TP / FP | Day 30 crack recall (%) |
+|------------|---------------:|---------------:|---------------:|------------------------:|
+| 0.01 | 30 / 1,442 | 28 / 518 | 72 / 2,632 | 40.68 |
+| 0.05 | 9 / 96 | 2 / 29 | 33 / 322 | 18.64 |
+| 0.10 | 4 / 15 | 1 / 4 | 24 / 115 | 13.56 |
+| 0.20 | 0 / 1 | 0 / 0 | 12 / 34 | 6.78 |
+| 0.25 | 0 / 0 | 0 / 0 | 7 / 21 | 3.95 |
+
+All rows above use 480px and 177 crack ground-truth annotations.
+At confidence 0.10 Day 30 crack precision is 24/139 (17.27%),
+recall is 24/177 (13.56%), FN is 153 and F1 is 15.19%.
+Lowering confidence to 0.01 raises recall to 40.68% but produces
+2,632 false positives (precision 72/2,704 = 2.66%).
+At 0.25 the earlier checkpoints have no true crack matches.
+Day 30 therefore recovers more cracks, but cannot reliably detect
+them at any tested operating point.
+
+### Recall by projected crack geometry
+
+Geometry strata use the same nominal 480px projection for both
+320px and 480px inference. Small means projected box area below
+1,024 px²; thin means projected shorter side below 16 px.
+These are mutually exclusive strata and describe image-space boxes,
+not physical damage sizes. The original validation split includes
+52 small-and-thin, 23 small-only, 3 thin-only and 99 neither
+crack annotations (177 in total).
+
+Correct matches / original annotations at confidence 0.10:
+
+| Exclusive stratum | Day 20 / 320 | Day 25 / 320 | Day 30 / 320 | Day 20 / 480 | Day 25 / 480 | Day 30 / 480 |
+|-------------------|-------------:|-------------:|-------------:|-------------:|-------------:|-------------:|
+| Small and thin | 1/52 | 0/52 | 0/52 | 1/52 | 0/52 | 3/52 |
+| Small only | 0/23 | 0/23 | 0/23 | 3/23 | 0/23 | 2/23 |
+| Thin only | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 |
+| Neither | 3/99 | 2/99 | 12/99 | 0/99 | 1/99 | 19/99 |
+
+Day 30 at 480px recovered 19/99 neither (19.19%) and only 5/78
+small-or-thin cracks (6.41%). At 320px all 12 Day 30 matches
+were in the neither stratum. More training representation did not
+solve small/thin detection. The thin-only denominator of three
+is too small for stable inference about that stratum.
+
+### Paired annotation transitions and three-model match patterns
+
+At 480px and confidence 0.10, compare the same ground-truth crack
+objects rather than comparing independent totals:
+
+| Pair | Both matched | Baseline only | Day 30 only | Neither |
+|------|-------------:|--------------:|------------:|--------:|
+| Day 20 vs Day 30 | 3 | 1 | 21 | 152 |
+| Day 25 vs Day 30 | 0 | 1 | 24 | 152 |
+
+| Match pattern (confidence 0.10) | 320px | 480px |
+|--------------------------------|------:|------:|
+| None | 163 | 151 |
+| Day 30 only | 9 | 21 |
+| Day 25 only | 0 | 1 |
+| Day 25 + Day 30 only | 1 | 0 |
+| Day 20 only | 1 | 1 |
+| Day 20 + Day 30 only | 2 | 3 |
+| Day 20 + Day 25 only | 1 | 0 |
+| All three | 0 | 0 |
+| Total | 177 | 177 |
+
+At 480px and 0.10 the union of all three checkpoints matches just
+26 of 177 cracks; 151/177 remain unmatched by all models.
+Day 30-only recovery of 21 cracks is meaningful descriptive evidence
+of changed detection behavior, not proof of a causal mechanism.
+Paired comparisons also reveal losses of previously detected objects.
+
+### Per-class recall at fixed confidence 0.25
+
+| Class | Validation GT | Day 20 / 320 | Day 25 / 320 | Day 30 / 320 | Day 20 / 480 | Day 25 / 480 | Day 30 / 480 |
+|-------|--------------:|-------------:|-------------:|-------------:|-------------:|-------------:|-------------:|
+| Dent | 501 | 6.6% | 7.4% | 7.6% | 9.4% | 10.4% | 16.6% |
+| Scratch | 728 | 12.8% | 18.4% | 14.0% | 20.9% | 24.3% | 19.5% |
+| Crack | 177 | 1.7% | 0.0% | 1.7% | 0.0% | 0.0% | 4.0% |
+| Glass shatter | 135 | 71.1% | 71.9% | 85.2% | 94.8% | 87.4% | 93.3% |
+| Lamp broken | 141 | 53.2% | 29.8% | 34.0% | 62.4% | 41.1% | 58.2% |
+| Tire flat | 62 | 58.1% | 71.0% | 61.3% | 83.9% | 85.5% | 85.5% |
+
+Recall is rounded to one decimal as in the saved chart. Scratch
+recall falls relative to Day 25 at both sizes; Day 30 improves dent
+and crack recall at 480px, but glass and lamp recall remain below
+Day 20 at 480px. Weak recall is pooled over 1,406 annotations
+(dent, scratch and crack), not an equally weighted mean of class AP.
+
+### Fixed-confidence error decomposition (confidence 0.25)
+
+| Error event | Day 20 / 320 | Day 25 / 320 | Day 30 / 320 | Day 20 / 480 | Day 25 / 480 | Day 30 / 480 |
+|-------------|-------------:|-------------:|-------------:|-------------:|-------------:|-------------:|
+| Classification | 39 | 55 | 32 | 56 | 80 | 60 |
+| Localization | 62 | 124 | 64 | 87 | 100 | 105 |
+| Class + location | 47 | 63 | 39 | 65 | 80 | 68 |
+| Extra overlapping | 32 | 46 | 37 | 89 | 102 | 84 |
+| Unmatched prediction | 154 | 133 | 117 | 282 | 209 | 247 |
+| Missed GT | 1,260 | 1,148 | 1,265 | 1,069 | 1,026 | 1,018 |
+
+Classification, localization and combined paired errors contribute
+to both FP and FN; extra overlapping and unmatched predictions
+contribute to FP; missed GT contributes to FN. At 480px Day 30
+unpaired missed GT fell to 1,018 but localization errors increased
+to 105. Missed GT is the dominant error event, and is not identical
+to total FN. Threshold adjustment alone cannot recover every missed
+object. The separate error categories are diagnostic assignments,
+not proof that source annotations are wrong.
+
+### Interpretation and experimental checkpoint policy
+
+- Day 20 / 480px remains the leading overall validation mAP50-95
+  baseline (34.0500%); Day 30 / 480px achieved 33.7150%.
+- Day 30 / 320px retains the best crack AP50-95 (2.3005%).
+- Day 30 / 480px retains the best weak-class mean AP50-95 (6.4912%)
+  and achieves the best tested pooled F1 (35.20% at 0.25) and crack
+  F1 (15.19% at 0.10) among the six Day 31 cases.
+- Day 25 remains a class-aware comparison; Day 18 and Day 20
+  remain historical references.
+- Day 31 supports further crack-focused research, not deployment.
+  Even the best crack F1 point leaves 153/177 cracks unmatched.
+  The original validation set was used for operating-point selection;
+  a separate test set has not been evaluated.
+
+No inference policy is promoted to production. Single-seed, six-epoch
+training and repeated validation reuse limit generalization. Same
+image budget does not imply identical label distribution, object
+density or context; causal effects of the extra crack examples are
+not isolated. A proposed next controlled experiment is to study
+class-specific thresholds and/or localization-sensitive small-damage
+diagnostics using existing checkpoints before further training.
+Any combined threshold policy must be evaluated as a whole on
+validation, including effects on every class and false positives,
+then locked before the reserved test set is used. Independent expert
+review of the 13 unresolved Day 28 annotations remains pending.
+
+### Reproduction commands
+
+```powershell
+python scripts/compare_crack_focused_confidence.py --dry-run
+python scripts/compare_crack_focused_confidence.py --limit 5
+python scripts/compare_crack_focused_confidence.py
+python scripts/visualize_crack_focused_confidence.py --dry-run
+python scripts/visualize_crack_focused_confidence.py
+```
+
+Run from the project root with the existing Python 3.11 virtual
+environment activated. The comparison reuses Day 26's evaluator and
+matcher, Day 30's checkpoint and dataset integrity checks and the
+existing YOLO11n CPU environment. The five-image smoke run writes a
+separate smoke directory and is not a full evaluation. Full comparison
+runs write a timestamp-suffixed directory if the default exists.
+Use `--day25-dir`, `--day26-dir` or `--day30-dir` if the associated
+historical reports are stored in suffixed directories. Use `--run-dir`
+to visualize a specific full Day 31 report directory. Dry runs verify
+inputs without inference or chart creation. Preserve prior outputs.
+
+### Generated reports and statistical visualizations
+
+The full run generated the following local artifacts. The five-image
+smoke run is stored separately under
+`data/processed/evaluation/day31_crack_focused_confidence_smoke/`.
+
+```text
+data/processed/evaluation/
+    day31_crack_focused_confidence/
+        checkpoint_threshold_comparison.csv
+        per_class_threshold_comparison.csv
+        error_type_comparison.csv
+        fixed_threshold_comparison.csv
+        fixed_threshold_effect.csv
+        best_operating_points.csv
+        best_crack_operating_points.csv
+        size_stratified_recall.csv
+        crack_geometry_recall.csv
+        paired_weak_class_summary.csv
+        three_model_match_patterns.csv
+        ground_truth_details.csv
+        crack_paired_transitions.csv
+        historical_baseline_check.csv
+        experiment_settings.json
+        crack_examples/
+        charts/
+            pooled_f1_confidence.png
+            precision_recall_confidence.png
+            fixed_threshold_metrics.png
+            fixed_threshold_counts.png
+            best_pooled_operating_points.png
+            best_crack_operating_points.png
+            weak_and_crack_confidence_recall.png
+            per_class_fixed_recall.png
+            crack_confidence_tradeoff.png
+            crack_recall_false_positive_tradeoff.png
+            crack_geometry_recall.png
+            crack_paired_transitions.png
+            paired_weak_class_changes.png
+            three_model_crack_match_patterns.png
+            fixed_threshold_error_types.png
+```
+
+| Report | Verified full-run rows |
+|--------|------------------------:|
+| Overall threshold results | 72 |
+| Per-class threshold results | 432 |
+| Error-type results | 504 |
+| Fixed-confidence comparison | 6 |
+| Fixed-confidence effects | 132 |
+| Best tested pooled points | 6 |
+| Best tested crack points | 6 |
+| Detailed GT assignments | 52,320 |
+| Size-stratified recall | 1,200 |
+| Exclusive crack geometry results | 120 |
+| Paired weak-class summary | 120 |
+| Paired crack transitions | 5,310 |
+| Three-model match patterns | 320 |
+| Historical count checks | 1,680 |
+
+The visualization script checked report consistency and historical count
+reproducibility before generating all fifteen charts. The charts show
+pooled F1, precision and recall, fixed-confidence counts and errors,
+best tested operating points, confidence sensitivity of weak classes,
+crack true-positive/false-positive trade-offs, geometry recall, paired
+object transitions and three-model match patterns. Source reports,
+original labels and checkpoint weights were not modified.
 
 ---
 
@@ -3848,8 +4179,9 @@ expert adjudication of the 13 Day 28 candidates remains pending.
   of better detection, and the heuristic is not a globally
   optimality-certified solution. The thin-only stratum has only
   nine full-training instances. Day 29 itself did not train a
-  model; Day 30 measured AP on validation, while fixed-confidence
-  recall, false positives and generalization require follow-up.
+  model; Day 30 measured AP and Day 31 measured fixed-confidence
+  behavior on validation. Generalization still requires independent
+  testing.
 
 - Day 30 is a single-seed, six-epoch pilot. A fixed image budget is
   not a fixed instance budget: 36 images changed relative to Day 25
@@ -3863,8 +4195,16 @@ expert adjudication of the 13 Day 28 candidates remains pending.
   but does not replace Day 20 as the overall mAP50-95 leader.
   Precision falls at both matched resolutions against Day 25;
   glass and tire AP remain below Day 20. AP is not fixed-confidence
-  recall, and Day 30 has not been compared using the Day 26 diagnostic
-  operating-point protocol.
+  recall. Day 31 completed the matched Day 26 diagnostic protocol.
+- Day 31 confidence tuning is descriptive validation-only work.
+  The best tested pooled F1 (35.20%) and crack F1 (15.19%) use
+  different thresholds and should not be conflated with AP or
+  independent test results. Day 30 at 480px/confidence 0.10 matched
+  only 24/177 cracks with 115 FP; at 0.01 it matched 72/177 with
+  2,632 FP. Small/thin objects remain weak, and the thin-only
+  validation stratum has just three cracks. Paired matches are
+  descriptive, not statistical significance or a causal analysis.
+  A combined class-specific policy has not been tested.
 - The original validation set is reused for model development.
   No independent test results, multi-seed uncertainty estimates,
   domain-shift study or production-readiness guarantees exist.
@@ -4013,7 +4353,7 @@ The original dataset remains unchanged.
   five detailed thresholds. Twelve charts were generated and reviewed.
 - At confidence 0.25, weak-class recall increased from 9.18% to
   12.16% at 320px and from 14.15% to 16.29% at 480px.
-- Day 20 / 480px retains the highest tested pooled F1 (33.60% at
+- In the Day 26 comparison, Day 20 / 480px achieved the highest tested pooled F1 (33.60% at
   confidence 0.20). Day 25 / 480px reached 33.33% pooled F1 and
   18.92% pooled weak-class recall at the same confidence.
 - Day 25 failed to correctly match any crack at fixed confidence
@@ -4089,6 +4429,32 @@ The original dataset remains unchanged.
   preserved; no reserved-test evaluation or independent annotation
   correction was performed.
 
+- Day 31 reused the three existing best checkpoints (Day 20 sorted,
+  Day 25 class-aware and Day 30 crack-focused) at 320px and 480px
+  on the original 810 validation images and 1,744 annotations.
+  Six cases, 4,860 single-image inference calls, 12 confidence
+  thresholds, and five detailed GT thresholds were completed.
+- All 1,680 Day 26 historical count checks matched exactly.
+  The Day 30 evaluation reports and all three checkpoint identities,
+  original validation paths and label hashes passed verification.
+- Day 30 / 480px achieved the highest tested pooled F1 (35.20%
+  at confidence 0.25) and crack F1 (15.19% at confidence 0.10).
+  Day 20 / 480px remains the overall mAP50-95 leader (34.0500%).
+- At 480px and confidence 0.25, Day 30 produced 493 TP, 564 FP
+  and 1,251 FN; precision 46.64%, recall 28.27%, weak recall 16.50%.
+  Seven of 177 cracks matched, compared with zero for both baselines.
+- At 480px and confidence 0.10, Day 30 matched 24/177 cracks
+  (13.56% recall), with 115 crack false positives. At 0.01 it
+  matched 72/177 but produced 2,632 crack false positives.
+- Small and thin cracks remain particularly difficult: Day 30 / 480px
+  at 0.10 matched only 3/52 small-and-thin, 2/23 small-only,
+  0/3 thin-only and 19/99 neither. All three models missed 151/177
+  cracks at this setting; 21 matched only Day 30.
+- Fourteen CSV reports, one JSON settings record, diagnostic example
+  outputs and fifteen charts were generated. The reserved test split,
+  original dataset labels and checkpoint weights were unchanged.
+  No new training or independent test evaluation occurred.
+
 ---
 
 ## Next Development Stage
@@ -4102,12 +4468,12 @@ The original dataset remains unchanged.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Day 31 (proposed): compare fixed-confidence detection diagnostics
-  for Day 20, Day 25 and Day 30 at matched 320px and 480px settings.
-  Measure crack TP, FP, FN, precision, recall, pooled F1 and weak-class
-  geometry-stratified recall; retain the old checkpoints and compare
-  operating-point trade-offs. Keep the original validation split and
-  reserve the test split for independent final evaluation.
+- Day 32 (proposed): investigate a class-specific confidence policy
+  and/or localization-sensitive diagnostics using the Day 31 evidence.
+  Compare with the global-confidence baselines and measure class-level
+  recall, false positives and pooled F1 without changing labels or
+  checkpoints. Use validation for development and keep the test split
+  reserved for independent final evaluation.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -4118,4 +4484,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 30 / 90**
+**Development Stage: Day 31 / 90**
