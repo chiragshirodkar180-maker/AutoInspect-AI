@@ -24,7 +24,7 @@ and the final inspection application are planned features.
 
 ## Project Status
 
-**Under Development - Day 31 of 90 Completed**
+**Under Development - Day 32 of 90 Completed**
 
 | Milestone | Status |
 |-----------|--------|
@@ -71,6 +71,9 @@ and the final inspection application are planned features.
 | Day 30 six checkpoint evaluations, 116 reproducibility checks and eight charts | Completed |
 | Day 31 controlled three-checkpoint confidence diagnostics (4,860 calls, 12 thresholds) | Completed |
 | Day 31 paired geometry/error analysis, 1,680 historical count checks and fifteen charts | Completed |
+| Day 32 exact class-specific confidence planning (five policies, six certified optima) | Completed |
+| Day 32 full direct verification (4,860 inference calls, 23,490 rematches, 1,134 count checks) | Completed |
+| Day 32 statistical validation and fifteen confidence policy charts | Completed |
 
 | Independent human annotation review and verified corrections | Pending |
 
@@ -176,6 +179,20 @@ All 1,680 historical count checks matched and 15 charts completed.
 At 0.10, 24/177 cracks matched with 115 false positives; small and
 thin cracks remain weak. Day 20 remains the overall mAP50-95 leader.
 These results are validation-only, not independent test performance.
+
+Day 32 planned and directly verified five post-NMS confidence policies
+on the original validation split. Across 810 images, three checkpoints
+and two evaluation resolutions, 4,860 inference calls and 23,490
+rematches confirmed all 1,134 new count checks with zero differences.
+All six finite-grid pooled-F1 optimizer certificates ended at zero
+integer residual. Day 30 / 480px achieved 36.09% best pooled F1
+(+0.89 pp over the best global policy), 48.63% best macro F1
+(classwise policy), and 15.19% best crack F1 (crack override and
+classwise policies). The pooled-optimal vector recovered 17/177
+cracks with 56 FP; the crack-F1-leading policies recovered 24/177
+with 115 FP. All fifteen charts generated successfully. No new
+checkpoint, labels, AP/mAP evaluation or reserved-test results;
+thresholds remain research candidates, not production defaults.
 
 ## Technology Stack
 
@@ -315,6 +332,9 @@ AutoInspectAI/
         visualize_crack_focused_training.py
         compare_crack_focused_confidence.py
         visualize_crack_focused_confidence.py
+        optimize_class_specific_confidence.py
+        verify_class_specific_confidence.py
+        visualize_class_specific_confidence.py
     tests/
     main.py
     requirements.txt
@@ -399,6 +419,7 @@ that the API, dashboard or database is already implemented.
 - Day 29 deterministic same-budget crack-focused selection, verified manifest and dataset configuration, six CSV reports and eight statistical charts.
 - Day 30 controlled crack-focused YOLO11n training, six matched validations, historical reproducibility checks and eight statistical charts.
 - Day 31 controlled three-checkpoint confidence sweep, paired crack transitions, geometry/error diagnostics, exact historical count verification and fifteen statistical charts.
+- Day 32 exact finite-grid confidence policy optimization, fresh direct verification, 1,134 zero-difference count checks, paired analysis and fifteen statistical charts.
 
 
 - Seven weak-class and crack diagnostic charts.
@@ -890,6 +911,37 @@ detection remains a major limitation.
   outputs and fifteen charts were generated. The reserved test split,
   original dataset labels and checkpoint weights were unchanged.
   No new training or independent test evaluation occurred.
+
+### Day 32 - Class-Specific Confidence Policy Optimization
+
+- Day 32 planned five confidence policies (fixed 0.25, best global
+  pooled F1, crack override, classwise F1 and exact pooled F1) for
+  the Day 20, Day 25 and Day 30 checkpoints at 320px and 480px.
+  The original validation set was unchanged (810 images, 1,744 labels).
+- The finite grid contains 2,985,984 possible threshold vectors per
+  model/resolution. All six exact pooled-F1 certificates ended with
+  zero integer residual; no brute-force enumeration was required.
+- Direct verification completed 4,860 fresh image inference calls
+  and 23,490 rematches across 30 logical policy cases (29 distinct
+  model/resolution/policy vectors). All 1,050 planned count checks
+  and all 84 historical Day 31 global error-count checks matched
+  exactly (1,134/1,134; zero differences).
+- Day 30 / 480px best-global pooled F1 was 35.20%, macro F1 43.13%
+  and crack F1 6.83%. Exact pooled-optimal F1 reached 36.09%
+  (+0.89 pp; 525 TP, 640 FP, 1,219 FN). Its macro F1 was 47.56%
+  and crack F1 13.60%. Classwise F1 led macro F1 (48.63%);
+  crack override and classwise F1 tied for best crack F1 (15.19%).
+- At Day 30 / 480px, the pooled-optimal policy detected 17/177 cracks
+  with 56 FP; the crack-focused policies detected 24/177 with
+  115 FP. Maximizing F1 does not solve weak crack detection.
+  Day 30 / 320px pooled-optimal crack F1 fell relative to its best
+  global cutoff (9.27% to 3.33%). No new AP or mAP was measured.
+- Planning produced four CSVs and JSON; full direct verification
+  produced ten CSVs and JSON. Both visualization runs passed,
+  generating all fifteen expected PNG charts. These results are
+  validation-only; dataset splits, original labels, historical
+  weights and running application thresholds remain unchanged.
+  Full training and independent reserved-test evaluation remain pending.
 
 ## Annotation Visualization Results (Day 8)
 
@@ -4766,7 +4818,8 @@ best tested crack threshold. These are descriptive gains from
 low baselines, not accuracy percentages, statistical significance,
 or independent test performance. The pooled optimum and crack
 optimum are different; applying separate class-specific thresholds
-as a combined policy remains an untested hypothesis.
+as a combined policy was an untested hypothesis on Day 31;
+Day 32 directly evaluates the combined policies.
 
 ### Crack detection trade-off at 480px
 
@@ -4896,12 +4949,14 @@ No inference policy is promoted to production. Single-seed, six-epoch
 training and repeated validation reuse limit generalization. Same
 image budget does not imply identical label distribution, object
 density or context; causal effects of the extra crack examples are
-not isolated. A proposed next controlled experiment is to study
-class-specific thresholds and/or localization-sensitive small-damage
-diagnostics using existing checkpoints before further training.
-Any combined threshold policy must be evaluated as a whole on
-validation, including effects on every class and false positives,
-then locked before the reserved test set is used. Independent expert
+not isolated. At the end of Day 31 the proposed next controlled
+experiment was to study class-specific thresholds and/or
+localization-sensitive small-damage diagnostics using existing
+checkpoints before further training. Day 32 subsequently completed
+the class-specific policy planning and direct verification. Thresholds
+were verified as complete vectors on validation, including false
+positives; a final policy still needs to be locked before reserved
+test evaluation. Independent expert
 review of the 13 unresolved Day 28 annotations remains pending.
 
 ### Reproduction commands
@@ -4995,6 +5050,401 @@ original labels and checkpoint weights were not modified.
 
 ---
 
+## Day 32 - Class-Specific Confidence Policy Optimization and Direct Verification
+
+Day 32 studies whether individual damage-class confidence filters
+can improve object-level F1 without new training or a larger dataset.
+It follows the Day 31 single-global-threshold sweep, performs exact
+finite-grid policy planning, directly verifies the complete mixed
+threshold vectors, and generates statistical visualizations.
+
+### Experimental inputs and controlled protocol
+
+| Parameter | Value |
+|-----------|-------|
+| Checkpoints | Day 20 sorted; Day 25 class-aware; Day 30 crack-focused |
+| Architecture | YOLO11n, six damage classes |
+| Training budget of existing models | 563 unique images and six epochs each |
+| Evaluation resolutions | 320px and 480px |
+| Device | CPU |
+| Original validation data | 810 images, 1,744 annotations |
+| Weak-class annotations | 1,406 (dent 501, scratch 728, crack 177) |
+| Other class annotations | Glass shatter 135, lamp broken 141, tire flat 62 |
+| Confidence grid | 0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.50, 0.65, 0.75, 0.85, 0.90 |
+| Initial inference confidence | 0.01 |
+| Matching IoU / lower diagnostic IoU | 0.50 / 0.10 |
+| NMS IoU / max_det | 0.70 / 300 |
+| Geometry reference | Nominal 480px projection |
+| Policies per model/resolution | 5 |
+| Logical policy cases | 30 (3 checkpoints x 2 resolutions x 5 policies) |
+| Distinct model/resolution/policy vectors | 29 |
+| Fresh full verification inference calls | 4,860 (3 x 2 x 810) |
+| Direct rematch calls | 23,490 (29 x 810) |
+| New training, label or weight changes | None |
+| Reserved test split | 374 images, 785 annotations; not evaluated |
+
+Original CarDD splits and annotation identities remain unchanged:
+2,816 training images (6,211 annotations), 810 validation images
+(1,744 annotations), and 374 test images (785 annotations), for
+4,000 images and 8,740 annotations. The existing Day 20, Day 24
+and Day 29 training manifests are preserved; Day 25 and Day 30
+refer to models trained on the latter two manifests. No new labels,
+subsets, model weights or annotation corrections were created.
+
+The planning script checks the Day 31 full reports, original
+validation path and label hashes, historical checkpoint identities,
+matched six-epoch training settings and Day 30 evaluation records.
+It reuses verified Day 31 class counts at all 12 thresholds, not
+new predictions. The Day 31 historical 1,680 checks and Day 30
+historical 116 metric checks were verified as part of preflight.
+
+Verification uses one fresh minimum-confidence prediction pass per
+image for each model/resolution. The 0.01 option retains all original
+minimum-confidence post-NMS detections; for higher thresholds, each
+prediction must have confidence strictly greater than its own predicted
+class threshold. Predictions cannot be recovered if omitted by initial
+confidence, NMS or the 300-detection cap. Duplicate threshold vectors
+share a matching result (Day 30 / 480px fixed and best-global vectors
+are identical). This is post-NMS filtering, not an alternative
+NMS algorithm or per-class confidence applied before NMS.
+
+The existing Day 31 matcher independently assigns same-class one-to-one
+correct matches at IoU at least 0.50 before diagnostic error pairing.
+These first-stage correct matches are class-separable on a fixed
+post-NMS prediction set. Diagnostic error categories involving different
+classes are not separable and were measured again via direct rematching
+rather than added from the individual confidence tables.
+
+### Five confidence policies
+
+| Policy | Selection rule |
+|--------|----------------|
+| `fixed_025` | Confidence 0.25 for every damage class |
+| `best_global_f1` | Choose one common threshold that maximizes pooled F1 on the 12-point grid |
+| `crack_override` | Keep the best global threshold except crack, which uses its best class F1 threshold |
+| `classwise_f1` | Independently maximize each class F1 (equivalently maximize equal-weight macro F1 on this grid) |
+| `pooled_f1_optimal` | Exactly maximize pooled F1 over all six independent class-threshold choices |
+
+Global and classwise ties prefer the higher threshold; the pooled
+optimizer's integer-residual subproblem prefers higher TP and then
+higher threshold on ties. Each model/resolution receives its own
+threshold vector; these are not one deployment-wide set of thresholds.
+
+### Exact finite-grid optimizer
+
+The six independent class choices each come from the same 12 discrete
+thresholds. The Cartesian grid contains 12^6 = 2,985,984 vectors
+per model/resolution (17,915,904 across the six cases). The script
+does not brute-force enumerate these combinations.
+
+For class c, let G_c be its unchanged ground-truth count, TP_c(t)
+its correct matches at threshold t, and P_c(t) its prediction count
+(TP_c + FP_c). Pooled F1 is the ratio
+
+```text
+F1_pooled = 2 * sum(TP_c) / sum(G_c + P_c)
+```
+
+For a trial rational score q = n/d, maximize this exact integer
+residual independently for each class and sum the six maxima:
+
+```text
+R(q) = sum_c max_t [ 2 * TP_c(t) * d - n * (G_c + P_c(t)) ]
+```
+
+Each positive residual identifies a feasible vector with a strictly
+higher ratio. Replace the trial ratio with that vector's exact
+fraction and repeat. When the maximum integer residual is zero,
+no grid vector can achieve a strictly larger pooled F1. All six
+cases ended with residual zero. This certifies pooled-F1 optimality
+only on these retained Day 31 prediction counts and this finite
+threshold grid. It does not establish an optimal continuous cutoff,
+calibrated probabilities, independently tested generalization,
+optimal training, or deployment readiness.
+
+Pooled precision = TP/(TP+FP), pooled recall = TP/(TP+FN), and
+pooled F1 = 2TP/(2TP+FP+FN). Macro F1 is the arithmetic mean of the
+six class F1 values, assigning each class equal weight. Crack F1
+uses only the crack class. Weak recall pools dent, scratch and crack
+ground truth, rather than averaging their recalls. These detection
+metrics are not AP, mAP, classification accuracy or physical damage
+severity.
+
+### Verification and reproducibility
+
+- Planning completed with 30 overall policy rows, 180 per-class
+  rows, 24 same-case effects versus best global, 30 threshold
+  vectors in settings and six exact pooled-optimality certificates.
+- The full direct verification reconstructed every planned policy,
+  matched all 1,050 planned count comparisons (30 overall and 180
+  class rows x five integer count fields), and matched all 84
+  historical Day 31 global error-count comparisons (six cases x
+  two global policies x seven event types). Zero differences
+  across 1,134 new Day 32 checks.
+- All three checkpoint hashes, original validation paths and label
+  hashes, plan source hashes and historical report identities passed
+  the checks. The visualization verifies the plan/source identities,
+  full report rows, exact certificates and counts before plotting.
+- Both visualization dry run and actual generation succeeded, with
+  all 15 expected PNG files listed in the user's terminal. No
+  inference or training was performed during visualization and
+  source reports, labels and checkpoint weights were unchanged.
+
+The results below and chart-generation status are recorded from the
+successful local console outputs; exact unrounded CSV values and
+individual chart contents were not supplied for a separate review.
+
+### Full directly verified policy comparison
+
+| Checkpoint | Eval size | Policy | Pooled F1 (%) | Macro F1 (%) | Crack F1 (%) | TP | FP | FN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Day 20 | 320px | `fixed_025` | 27.84 | 38.37 | 3.31 | 336 | 334 | 1408 |
+| Day 20 | 320px | `best_global_f1` | 29.57 | 39.73 | 3.26 | 424 | 700 | 1320 |
+| Day 20 | 320px | `crack_override` | 28.76 | 40.17 | 5.88 | 430 | 816 | 1314 |
+| Day 20 | 320px | `classwise_f1` | 28.23 | 41.93 | 5.88 | 486 | 1213 | 1258 |
+| Day 20 | 320px | `pooled_f1_optimal` | 30.79 | 38.54 | 3.31 | 428 | 608 | 1316 |
+| Day 20 | 480px | `fixed_025` | 33.48 | 41.40 | 0.00 | 467 | 579 | 1277 |
+| Day 20 | 480px | `best_global_f1` | 33.60 | 40.58 | 0.00 | 512 | 792 | 1232 |
+| Day 20 | 480px | `crack_override` | 33.06 | 41.64 | 6.38 | 521 | 887 | 1223 |
+| Day 20 | 480px | `classwise_f1` | 33.05 | 45.86 | 6.38 | 514 | 852 | 1230 |
+| Day 20 | 480px | `pooled_f1_optimal` | 34.63 | 43.14 | 2.19 | 533 | 801 | 1211 |
+| Day 25 | 320px | `fixed_025` | 28.11 | 38.04 | 0.00 | 354 | 421 | 1390 |
+| Day 25 | 320px | `best_global_f1` | 29.25 | 39.61 | 0.00 | 439 | 819 | 1305 |
+| Day 25 | 320px | `crack_override` | 29.23 | 40.62 | 6.11 | 446 | 862 | 1298 |
+| Day 25 | 320px | `classwise_f1` | 30.47 | 42.33 | 6.11 | 473 | 888 | 1271 |
+| Day 25 | 320px | `pooled_f1_optimal` | 31.02 | 39.60 | 2.13 | 467 | 800 | 1277 |
+| Day 25 | 480px | `fixed_025` | 33.03 | 39.98 | 0.00 | 458 | 571 | 1286 |
+| Day 25 | 480px | `best_global_f1` | 33.33 | 39.74 | 0.00 | 500 | 756 | 1244 |
+| Day 25 | 480px | `crack_override` | 29.78 | 41.03 | 7.75 | 528 | 1274 | 1216 |
+| Day 25 | 480px | `classwise_f1` | 30.89 | 45.45 | 7.75 | 565 | 1349 | 1179 |
+| Day 25 | 480px | `pooled_f1_optimal` | 34.65 | 43.68 | 1.10 | 496 | 623 | 1248 |
+| Day 30 | 320px | `fixed_025` | 28.94 | 38.59 | 3.11 | 344 | 289 | 1400 |
+| Day 30 | 320px | `best_global_f1` | 32.56 | 42.12 | 9.27 | 515 | 904 | 1229 |
+| Day 30 | 320px | `crack_override` | 31.81 | 42.53 | 11.74 | 527 | 1042 | 1217 |
+| Day 30 | 320px | `classwise_f1` | 31.58 | 45.19 | 11.74 | 500 | 923 | 1244 |
+| Day 30 | 320px | `pooled_f1_optimal` | 33.60 | 42.77 | 3.33 | 477 | 618 | 1267 |
+| Day 30 | 480px | `fixed_025` | 35.20 | 43.13 | 6.83 | 493 | 564 | 1251 |
+| Day 30 | 480px | `best_global_f1` | 35.20 | 43.13 | 6.83 | 493 | 564 | 1251 |
+| Day 30 | 480px | `crack_override` | 35.03 | 44.52 | 15.19 | 510 | 658 | 1234 |
+| Day 30 | 480px | `classwise_f1` | 34.79 | 48.63 | 15.19 | 615 | 1176 | 1129 |
+| Day 30 | 480px | `pooled_f1_optimal` | 36.09 | 47.56 | 13.60 | 525 | 640 | 1219 |
+
+### Exact pooled-F1 improvement over the best global cutoff
+
+| Checkpoint | Size | Best global F1 (%) | Exact pooled-optimal F1 (%) | Change (pp) |
+| --- | --- | --- | --- | --- |
+| Day 20 | 320px | 29.57 | 30.79 | +1.22 |
+| Day 20 | 480px | 33.60 | 34.63 | +1.03 |
+| Day 25 | 320px | 29.25 | 31.02 | +1.77 |
+| Day 25 | 480px | 33.33 | 34.65 | +1.32 |
+| Day 30 | 320px | 32.56 | 33.60 | +1.04 |
+| Day 30 | 480px | 35.20 | 36.09 | +0.89 |
+
+### Day 30 / 480px confidence policy vectors
+
+| Policy | Dent | Scratch | Crack | Glass shatter | Lamp broken | Tire flat |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fixed_025` | 0.25 | 0.25 | 0.25 | 0.25 | 0.25 | 0.25 |
+| `best_global_f1` | 0.25 | 0.25 | 0.25 | 0.25 | 0.25 | 0.25 |
+| `crack_override` | 0.25 | 0.25 | 0.10 | 0.25 | 0.25 | 0.25 |
+| `classwise_f1` | 0.10 | 0.15 | 0.10 | 0.65 | 0.25 | 0.50 |
+| `pooled_f1_optimal` | 0.25 | 0.20 | 0.15 | 0.50 | 0.25 | 0.50 |
+
+### Day 30 / 480px effects versus best global policy
+
+| Policy | Precision (%) | Recall (%) | Pooled F1 change (pp) | Macro F1 change (pp) | Crack F1 change (pp) | Delta TP | Delta FP | Delta FN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `fixed_025` | 46.64 | 28.27 | +0.00 | +0.00 | +0.00 | +0 | +0 | +0 |
+| `best_global_f1` | 46.64 | 28.27 | +0.00 | +0.00 | +0.00 | +0 | +0 | +0 |
+| `crack_override` | 43.66 | 29.24 | -0.17 | +1.39 | +8.36 | +17 | +94 | -17 |
+| `classwise_f1` | 34.34 | 35.26 | -0.41 | +5.50 | +8.36 | +122 | +612 | -122 |
+| `pooled_f1_optimal` | 45.06 | 30.10 | +0.89 | +4.43 | +6.77 | +32 | +76 | -32 |
+
+Percentage-point changes use the rounded terminal values; precision and
+recall are calculated from the verified integer counts.
+
+### Day 30 / 480px crack trade-off
+
+| Policy | Crack TP / 177 | Crack FP | Crack FN | Crack precision (%) | Crack recall (%) | Crack F1 (%) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fixed_025` | 7/177 | 21 | 170 | 25.00 | 3.95 | 6.83 |
+| `best_global_f1` | 7/177 | 21 | 170 | 25.00 | 3.95 | 6.83 |
+| `crack_override` | 24/177 | 115 | 153 | 17.27 | 13.56 | 15.19 |
+| `classwise_f1` | 24/177 | 115 | 153 | 17.27 | 13.56 | 15.19 |
+| `pooled_f1_optimal` | 17/177 | 56 | 160 | 23.29 | 9.60 | 13.60 |
+
+### Interpretation of verified policies
+
+- The exact pooled-optimal policy beats the single global F1 optimum
+  in all six model/resolution cases, confirming that the shared
+  threshold is a restriction on this validation grid. The improvement
+  is modest in the strongest case: 36.09% versus 35.20% (approximately
+  +0.89 percentage points at reported precision), with 32 additional
+  TP, 76 additional FP and 32 fewer FN at Day 30 / 480px.
+- Day 30 / 480px classwise F1 maximizes macro F1 (48.63% versus
+  43.13%; +5.50 pp), but its pooled F1 is 34.79% versus 35.20%
+  and it produces 612 additional FP. Equal-weight class F1 and
+  pooled F1 represent different operating objectives.
+- Crack override changes only the crack threshold from 0.25 to 0.10
+  for Day 30 / 480px. It raises crack F1 from 6.83% to 15.19%
+  (+8.36 pp, about 122% relative improvement from a very weak
+  baseline), with 17 extra crack TP and 94 extra crack FP. Pooled F1
+  slips by approximately 0.17 pp. It does not improve the crack
+  optimum already observed at confidence 0.10 on Day 31.
+- The pooled-optimal Day 30 / 480px vector uses crack confidence
+  0.15: it detects 17/177 cracks (9.60% crack recall), with 56
+  crack FP and 160 crack FN. This is a potentially useful balance
+  to study, not a reliable detector. The classwise and crack-override
+  policies recover 24/177 cracks (13.56% recall) at the cost of
+  115 crack FP and 153 crack FN. Crack recovery remains poor.
+- Maximizing pooled F1 is not the same as maximizing crack F1:
+  at Day 30 / 320px pooled F1 improves from 32.56% to 33.60%,
+  while crack F1 declines from 9.27% to 3.33% versus the best
+  global policy. Use the metric aligned with the intended task.
+- Counts of cross-class classification/localization errors and
+  transitions are derived from direct rematching; the plan alone
+  cannot establish them. Geometry recall is reported for exclusive
+  nominal 480px strata (small-and-thin, small-only, thin-only and
+  neither), with small defined as area below 1,024 px^2 and thin
+  as shorter side below 16px. These are not physical damage
+  dimensions. Paired analysis follows each annotation between
+  the best-global policy and every alternative within the same
+  model/resolution. Small/thin cracks remain a major concern;
+  the thin-only validation stratum contains just three objects.
+
+No checkpoint or deployment policy is promoted on Day 32.
+Day 20 / 480px remains the best measured overall validation
+mAP50-95 (34.0500%); Day 30 / 320px remains the crack AP50-95
+leader (2.3005%), and Day 30 / 480px remains the weak-class mean
+AP50-95 leader (6.4912%). Those are Day 30 AP-comparison results.
+Day 32 changes only post-NMS operating-point analysis and supplies
+no new AP/mAP measurements. Retain Day 25 and historical checkpoints
+for comparisons. The best observed pooled and macro F1 policies
+and the tied best crack F1 policies are separate research candidates.
+
+All thresholds were selected and then verified on the same original
+validation images. Exact count agreement demonstrates reproducibility,
+not generalization or statistical significance. Repeated validation
+reuse can overfit threshold selection. No cost-aware or recall
+constraint was optimized, and F1 alone does not capture inspection
+risk, class-specific failure costs, probability calibration, or
+end-to-end latency. Independent expert review of the 13 unresolved
+Day 28 candidates, full-dataset training and independent reserved-test
+evaluation remain pending. The application default thresholds have
+not been changed. A future operating policy should be specified in
+advance and validated on held-out data after the development choices
+are frozen.
+
+### Reproduction commands
+
+```powershell
+python scripts/optimize_class_specific_confidence.py --dry-run
+python scripts/optimize_class_specific_confidence.py
+python scripts/verify_class_specific_confidence.py --dry-run
+python scripts/verify_class_specific_confidence.py --limit 5
+python scripts/verify_class_specific_confidence.py
+python scripts/visualize_class_specific_confidence.py --dry-run
+python scripts/visualize_class_specific_confidence.py
+```
+
+Use the project root and the existing Python 3.11 CPU environment.
+Planning reads and verifies Day 31 reports, calculates policies and
+writes a plan without model inference. Verification rederives the plan
+and executes the full original validation evaluation. The five-image
+smoke test is separate (30 fresh inference calls and 145 rematches);
+its counts are not full validation counts. Smoke output is written to
+`day32_class_specific_confidence_verification_smoke/`. The full
+verification must pass before visualization. The three dry runs create
+no reports or charts; they check inputs and settings.
+
+The scripts preserve existing outputs by using timestamp-suffixed
+directories if necessary. Pass `--plan-dir` to select the actual plan
+when verifying; pass `--run-dir` and, if needed, `--plan-dir` or
+`--day31-dir` to visualize a particular full verification. Historical
+report directory overrides are available as documented by each script's
+`--help`. Never use a smoke directory for the full visualizer.
+
+### Local reports and statistical visualization
+
+The planning stage writes four CSVs and one JSON record. Full
+verification writes ten CSVs and one JSON record. The experiment
+settings record all vectors, matching and geometry settings,
+checkpoint and dataset identity hashes, source report hashes,
+and reproducibility counts. The generated data, weights and
+charts remain local and are not committed with source code.
+
+```text
+data/processed/evaluation/
+    day32_class_specific_confidence_plan/
+        policy_comparison.csv
+        per_class_policy_comparison.csv
+        policy_effect_vs_best_global.csv
+        pooled_optimizer_trace.csv
+        experiment_settings.json
+    day32_class_specific_confidence_verification/
+        policy_comparison.csv
+        per_class_policy_comparison.csv
+        policy_error_types.csv
+        policy_effect_vs_best_global.csv
+        ground_truth_policy_details.csv
+        crack_geometry_recall.csv
+        paired_policy_summary.csv
+        crack_policy_transitions.csv
+        planned_count_check.csv
+        global_error_check.csv
+        experiment_settings.json
+        charts/
+            pooled_f1_policy_comparison.png
+            macro_f1_policy_comparison.png
+            crack_f1_policy_comparison.png
+            class_specific_thresholds.png
+            day30_policy_metrics.png
+            day30_policy_counts.png
+            day30_crack_tradeoff.png
+            day30_per_class_f1.png
+            day30_policy_effect.png
+            day30_crack_geometry_recall.png
+            day30_crack_paired_transitions.png
+            day30_weak_class_paired_changes.png
+            day30_policy_error_types.png
+            pooled_optimizer_convergence.png
+            direct_verification_reproducibility.png
+```
+
+| Direct verification report | Verified rows / record |
+| --- | --- |
+| `policy_comparison.csv` | 30 |
+| `per_class_policy_comparison.csv` | 180 |
+| `policy_error_types.csv` | 210 |
+| `policy_effect_vs_best_global.csv` | 24 |
+| `ground_truth_policy_details.csv` | 52,320 |
+| `crack_geometry_recall.csv` | 120 |
+| `paired_policy_summary.csv` | 192 |
+| `crack_policy_transitions.csv` | 4,248 |
+| `planned_count_check.csv` | 1,050 |
+| `global_error_check.csv` | 84 |
+| `experiment_settings.json` | One JSON record |
+
+
+The 52,320 GT detail rows correspond to 1,744 annotations x
+30 logical cases, not 52,320 distinct annotations. The 120 crack
+geometry rows correspond to four exclusive strata x 30 cases.
+The 192 paired-summary rows represent six cases x four alternatives
+x eight groups (six classes, weak and all); the 4,248 crack
+transition rows represent six cases x four alternatives x 177 cracks.
+GT image/annotation identities and geometry, event accounting,
+paired counts and summary consistency were verified.
+
+All 15 visualization files were generated successfully. They cover
+overall, macro and crack F1 for all five policies and six cases;
+selected class thresholds; Day 30 metrics, counts, crack trade-offs,
+per-class F1, effects, geometry recall, paired transitions, paired
+weak-class changes, error types, exact optimizer convergence and
+direct verification reproducibility. Chart results are descriptive
+validation comparisons and not new inference.
+
+---
+
 ## Current Experimental Model
 
 | Property | Best overall validation mAP50-95 configuration |
@@ -5072,6 +5522,12 @@ identified Day 30 / 480px as the best tested pooled F1 (35.20% at
 0.25) and best tested crack F1 (15.19% at 0.10).
 All models remain experimental.
 
+Day 32 now identifies three different policy objectives for the same
+Day 30 / 480px checkpoint: pooled-optimal F1 36.09%, classwise macro
+F1 48.63%, and best crack F1 15.19% (two tied policies). No model
+or application policy is promoted; Day 20 / 480px still leads overall
+mAP50-95. See the Day 32 tables for the threshold vectors and counts.
+
 Day 30 candidate checkpoint location:
 
 ```text
@@ -5089,6 +5545,8 @@ data/processed/training/cpu_pilot_480_20pct_6epochs_scale01_crack_focused/weight
 | mAP50-95 | Mean AP over categories and IoU thresholds from 0.50 to 0.95 |
 | Inference time | Model forward-pass duration per image |
 | Pooled F1 | Harmonic mean of pooled precision and recall at a fixed operating point |
+| Macro F1 | Equal-weight mean of the six damage-class F1 scores |
+| Crack F1 | F1 from crack-only TP, FP and FN counts |
 
 IoU (Intersection over Union) measures the overlap
 between a predicted bounding box and a ground truth
@@ -5158,6 +5616,9 @@ combined localization and classification performance.
 | visualize_crack_focused_training.py | Verify Day 30 reports and epoch histories; generate eight statistical charts |
 | compare_crack_focused_confidence.py | Run Day 31 matched confidence and geometry diagnostics; verify historical counts |
 | visualize_crack_focused_confidence.py | Validate full Day 31 reports and generate fifteen diagnostic charts |
+| optimize_class_specific_confidence.py | Reconstruct Day 31 counts, plan five confidence policies and certify exact finite-grid pooled F1 optimum |
+| verify_class_specific_confidence.py | Directly filter and rematch each full policy, recheck sources and reconcile planned and historical counts |
+| visualize_class_specific_confidence.py | Verify full policy results, optimizer certificates and paired counts; generate fifteen charts |
 
 
 
@@ -5635,6 +6096,35 @@ historical reports are stored in suffixed directories. Use `--run-dir`
 to visualize a specific full Day 31 report directory. Dry runs verify
 inputs without inference or chart creation. Preserve prior outputs.
 
+### Day 32 - Class-Specific Confidence Policy Optimization and Verification
+
+```powershell
+python scripts/optimize_class_specific_confidence.py --dry-run
+python scripts/optimize_class_specific_confidence.py
+python scripts/verify_class_specific_confidence.py --dry-run
+python scripts/verify_class_specific_confidence.py --limit 5
+python scripts/verify_class_specific_confidence.py
+python scripts/visualize_class_specific_confidence.py --dry-run
+python scripts/visualize_class_specific_confidence.py
+```
+
+Use the project root and the existing Python 3.11 CPU environment.
+Planning reads and verifies Day 31 reports, calculates policies and
+writes a plan without model inference. Verification rederives the plan
+and executes the full original validation evaluation. The five-image
+smoke test is separate (30 fresh inference calls and 145 rematches);
+its counts are not full validation counts. Smoke output is written to
+`day32_class_specific_confidence_verification_smoke/`. The full
+verification must pass before visualization. The three dry runs create
+no reports or charts; they check inputs and settings.
+
+The scripts preserve existing outputs by using timestamp-suffixed
+directories if necessary. Pass `--plan-dir` to select the actual plan
+when verifying; pass `--run-dir` and, if needed, `--plan-dir` or
+`--day31-dir` to visualize a particular full verification. Historical
+report directory overrides are available as documented by each script's
+`--help`. Never use a smoke directory for the full visualizer.
+
 ### Generated Reports
 
 ```text
@@ -5954,6 +6444,40 @@ data/processed/evaluation/
             paired_weak_class_changes.png
             three_model_crack_match_patterns.png
             fixed_threshold_error_types.png
+    day32_class_specific_confidence_plan/
+        policy_comparison.csv
+        per_class_policy_comparison.csv
+        policy_effect_vs_best_global.csv
+        pooled_optimizer_trace.csv
+        experiment_settings.json
+    day32_class_specific_confidence_verification/
+        policy_comparison.csv
+        per_class_policy_comparison.csv
+        policy_error_types.csv
+        policy_effect_vs_best_global.csv
+        ground_truth_policy_details.csv
+        crack_geometry_recall.csv
+        paired_policy_summary.csv
+        crack_policy_transitions.csv
+        planned_count_check.csv
+        global_error_check.csv
+        experiment_settings.json
+        charts/
+            pooled_f1_policy_comparison.png
+            macro_f1_policy_comparison.png
+            crack_f1_policy_comparison.png
+            class_specific_thresholds.png
+            day30_policy_metrics.png
+            day30_policy_counts.png
+            day30_crack_tradeoff.png
+            day30_per_class_f1.png
+            day30_policy_effect.png
+            day30_crack_geometry_recall.png
+            day30_crack_paired_transitions.png
+            day30_weak_class_paired_changes.png
+            day30_policy_error_types.png
+            pooled_optimizer_convergence.png
+            direct_verification_reproducibility.png
 ```
 
 Generated training outputs include model weights,
@@ -5964,8 +6488,8 @@ The generated files are retained locally.
 
 ## Project Documentation
 
-- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 31.
-- [Model Documentation](docs/model.md) - Complete model development history through Day 31, experimental training, evaluation and current limitations.
+- [Dataset Documentation](docs/dataset.md) - Dataset preparation, class distribution and bounding box and crack annotation analysis from Day 1 to Day 32.
+- [Model Documentation](docs/model.md) - Complete model development history through Day 32, experimental training, evaluation and current limitations.
 
 ## Upcoming Features
 
@@ -5978,12 +6502,14 @@ The generated files are retained locally.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Day 32 (proposed): investigate a class-specific confidence policy
-  and/or localization-sensitive diagnostics using the Day 31 evidence.
-  Compare with the global-confidence baselines and measure class-level
-  recall, false positives and pooled F1 without changing labels or
-  checkpoints. Use validation for development and keep the test split
-  reserved for independent final evaluation.
+- Day 33 (proposed, not yet implemented): analyze remaining crack
+  and other weak-class localization and matching failures using the
+  Day 32 direct reports. Compare the directly verified confidence
+  candidates under matched validation settings and consider explicit
+  false-positive/recall trade-offs or geometry-sensitive controlled
+  experiments. Maintain checkpoint and dataset integrity; defer
+  any deployment-policy promotion or reserved-test evaluation until
+  the development protocol is frozen.
 - Further controlled augmentation experiments guided by Day 21 and Day 22 diagnostics.
 - Further controlled training coverage and duration experiments.
 - Use Day 19 diagnostic evidence to guide further controlled experiments.
@@ -6145,7 +6671,25 @@ The generated files are retained locally.
   2,632 FP. Small/thin objects remain weak, and the thin-only
   validation stratum has just three cracks. Paired matches are
   descriptive, not statistical significance or a causal analysis.
-  A combined class-specific policy has not been tested.
+  Day 32 subsequently verified combined class-specific policies.
+- Day 32 class-specific threshold planning and rematching used the
+  same original validation data to select and verify policies.
+  Exact finite-grid optimality and 1,134 matching count checks
+  establish agreement under the existing protocol, not independent
+  generalization or an optimal continuous cutoff. Confidence is not
+  calibrated probability; filtering only retained post-NMS detections
+  cannot recover discarded predictions. F1 weights errors through
+  its formula and is not a cost-based inspection safety guarantee.
+- Day 30 / 480px pooled-optimal F1 rose from 35.20% to 36.09%, but
+  incurred 76 extra FP. Crack recall remains 9.60% for the pooled
+  optimum and 13.56% for the best crack F1 policies, which generated
+  115 crack FP. At 320px, exact pooled optimization reduced crack
+  F1 relative to the best global setting. Macro and pooled objectives
+  favor different thresholds; no use in autonomous inspection is
+  justified by these validation-only results. Independent validation
+  of a locked policy, expert annotation review and model improvements
+  remain necessary. Day 32 did not change labels, splits, weights,
+  production thresholds or measured AP/mAP.
 - The original validation set is reused for model development.
   No independent test results, multi-seed uncertainty estimates,
   domain-shift study or production-readiness guarantees exist.
@@ -6190,7 +6734,7 @@ https://www.ultralytics.com/license
 
 ---
 
-**AutoInspect AI - Day 31 / 90**
+**AutoInspect AI - Day 32 / 90**
 
 Developed by Chirag Shirodkar as an ongoing computer
 science capstone project.
