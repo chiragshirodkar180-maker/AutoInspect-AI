@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 33 / 90
-- Development History: Day 1 to Day 33
+- Development Stage: Day 34 / 90
+- Development History: Day 1 to Day 34
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 33.
+experiments from Day 1 through Day 34.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -4777,13 +4777,382 @@ produced some additional matches but cannot establish whether
 persistent misses are caused by insufficient resolution, feature
 learning, annotation ambiguity, suppression, localization or
 several factors together. A controlled higher-resolution
-inference comparison is a proposed next experiment, not a
-completed result. Retain the 13 unresolved Day 28 annotations
+inference comparison was proposed at the end of Day 33;
+Day 34 subsequently completed that comparison. Retain the 13 unresolved Day 28 annotations
 for independent expert review. Preserve the original dataset
 and reserved test split until the final protocol is frozen.
 The same validation images were used for prior policy selection;
 these are not independent test or statistical significance results.
 No production inspection policy is promoted.
+
+---
+
+## Day 34 - Controlled Higher-Resolution Inference and Paired Failure Analysis
+
+### Objective and controlled protocol
+
+Day 33 documented persistent weak-class misses. Day 34 tests whether
+inference at 640px, instead of 480px, can recover these annotations
+without retraining, relabeling or changing the previously verified
+confidence policies. It changes inference resolution, not training
+resolution. It deliberately does not optimize the policies at 640px.
+
+| Item | Day 34 setting |
+|---|---|
+| Checkpoints | Day 20, Day 25, Day 30 YOLO11n best checkpoints |
+| Inference sizes | 480, 640 pixels |
+| Training input size | 480 pixels for the three retained checkpoints |
+| Device | CPU |
+| Dataset | Original validation, 810 images / 1,744 unique annotations |
+| Classes | Dent, scratch, crack, glass shatter, lamp broken, tire flat |
+| Weak classes | Dent 501; scratch 728; crack 177; total 1,406 |
+| Other validation GT | Glass shatter 135; lamp broken 141; tire flat 62 |
+| Confidence floor | 0.01 at initial inference |
+| NMS IoU | 0.70 |
+| Maximum detections | 300 |
+| Same-class match IoU | 0.50 |
+| Lower diagnostic overlap cutoff | 0.10 |
+| Geometry groups | Fixed nominal 480px projected geometry |
+| Confidence policies | Five Day 32 verified 480px vectors per checkpoint, unchanged at both resolutions |
+| Logical model / resolution / policy cases | 30 |
+| Distinct model / resolution / policy vectors | 28 (14 per resolution) |
+| Full inference calls | 4,860 (3 x 2 x 810) |
+| Distinct full rematches | 22,680 (28 x 810) |
+| Repeated GT-event records | 52,320 (30 x 1,744) |
+| Reserved test | Not evaluated |
+| Training, thresholds, labels, weights | Unchanged |
+
+All original dataset splits remain 2,816 training images / 6,211 labels,
+810 validation images / 1,744 labels and 374 reserved test images /
+785 labels. Fixed class gates are applied to the retained post-NMS
+detections, not to discarded proposal candidates. The same
+one-to-one matching and diagnostic event partition from the Day 32
+verification are used at both sizes. Correct matches require the
+same class and match IoU >= 0.50. The lower overlap cutoff is for
+diagnostic assignment, not an alternative true-positive criterion.
+
+### Historical reproducibility and audit identity
+
+The preflight revalidates the Day 33 full audit (eight verified
+reports, 13,926 data rows, all six optimizer certificates and 1,134
+historical Day 32 count checks), checkpoint SHA256 values,
+validation path/label identities and archived confidence vectors.
+
+The full comparison first evaluates 480px and requires:
+
+- 630/630 archived count checks (15 logical policies x 42 checks).
+- 26,160/26,160 per-annotation/policy event checks (15 x 1,744).
+- Original class and geometry identities and GT thresholds match.
+- Zero differences before evaluating 640px.
+
+Both baseline checks matched exactly. This verifies count agreement
+and assigned GT-event identities, not bitwise identity of all raw
+prediction scores or box coordinates. It also preserves the archived
+Day 33 persistent-failure baseline. The 5-image smoke test completed
+successfully before the full evaluation; it was kept separate.
+
+### Locked confidence vectors
+
+The column order is dent, scratch, crack, glass shatter, lamp broken,
+tire flat. Each checkpoint's vector is applied unchanged at both
+sizes. Names such as pooled optimal refer to the exact finite-grid
+optimum selected on 480px in Day 32, not a new 640px optimum.
+
+| Checkpoint | Policy | Dent | Scratch | Crack | Glass | Lamp | Tire |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Day 20 | Fixed 0.25 | .25 | .25 | .25 | .25 | .25 | .25 |
+| Day 20 | Best global | .20 | .20 | .20 | .20 | .20 | .20 |
+| Day 20 | Crack override | .20 | .20 | .05 | .20 | .20 | .20 |
+| Day 20 | Classwise F1 | .10 | .20 | .05 | .75 | .50 | .50 |
+| Day 20 | Pooled optimal | .15 | .20 | .15 | .25 | .25 | .25 |
+| Day 25 | Fixed 0.25 | .25 | .25 | .25 | .25 | .25 | .25 |
+| Day 25 | Best global | .20 | .20 | .20 | .20 | .20 | .20 |
+| Day 25 | Crack override | .20 | .20 | .01 | .20 | .20 | .20 |
+| Day 25 | Classwise F1 | .10 | .20 | .01 | .65 | .15 | .50 |
+| Day 25 | Pooled optimal | .15 | .25 | .10 | .65 | .15 | .35 |
+| Day 30 | Fixed 0.25 | .25 | .25 | .25 | .25 | .25 | .25 |
+| Day 30 | Best global | .25 | .25 | .25 | .25 | .25 | .25 |
+| Day 30 | Crack override | .25 | .25 | .10 | .25 | .25 | .25 |
+| Day 30 | Classwise F1 | .10 | .15 | .10 | .65 | .25 | .50 |
+| Day 30 | Pooled optimal | .25 | .20 | .15 | .50 | .25 | .50 |
+
+Day 30 fixed and best-global vectors are identical at both resolutions;
+their logical rows are retained, but each is rematched only once per
+image and resolution. No threshold search takes place.
+
+### Full locked-policy validation results
+
+| Checkpoint | Locked policy | Pooled F1 480 | Pooled F1 640 | Delta (pp) | Macro F1 480 | Macro F1 640 | Delta (pp) | Crack F1 480 | Crack F1 640 | Delta TP | Delta FP |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Day 20 | Fixed 0.25 | 33.48% | 31.36% | -2.11 | 41.40% | 35.97% | -5.43 | 0.00% | 3.30% | +11 | +247 |
+| Day 20 | Best global | 33.60% | 30.94% | -2.65 | 40.58% | 35.17% | -5.41 | 0.00% | 5.38% | +10 | +316 |
+| Day 20 | Crack override | 33.06% | 30.61% | -2.44 | 41.64% | 35.76% | -5.88 | 6.38% | 8.96% | +8 | +296 |
+| Day 20 | Classwise F1 | 33.05% | 30.76% | -2.30 | 45.86% | 42.60% | -3.26 | 6.38% | 8.96% | -1 | +227 |
+| Day 20 | Pooled optimal | 34.63% | 31.21% | -3.43 | 43.14% | 36.82% | -6.32 | 2.19% | 5.24% | -7 | +300 |
+| Day 25 | Fixed 0.25 | 33.03% | 29.86% | -3.17 | 39.98% | 33.45% | -6.54 | 0.00% | 0.00% | -15 | +209 |
+| Day 25 | Best global | 33.33% | 29.31% | -4.02 | 39.74% | 32.59% | -7.15 | 0.00% | 1.12% | -21 | +289 |
+| Day 25 | Crack override | 29.78% | 26.61% | -3.17 | 41.03% | 33.78% | -7.26 | 7.75% | 8.23% | -20 | +292 |
+| Day 25 | Classwise F1 | 30.89% | 27.87% | -3.03 | 45.45% | 39.91% | -5.53 | 7.75% | 8.23% | -29 | +218 |
+| Day 25 | Pooled optimal | 34.65% | 30.95% | -3.70 | 43.68% | 37.69% | -5.99 | 1.10% | 1.10% | -36 | +146 |
+| Day 30 | Fixed 0.25 | 35.20% | 31.51% | -3.69 | 43.13% | 37.00% | -6.13 | 6.83% | 8.45% | -9 | +280 |
+| Day 30 | Best global | 35.20% | 31.51% | -3.69 | 43.13% | 37.00% | -6.13 | 6.83% | 8.45% | -9 | +280 |
+| Day 30 | Crack override | 35.03% | 31.26% | -3.76 | 44.52% | 37.82% | -6.70 | 15.19% | 13.38% | -14 | +275 |
+| Day 30 | Classwise F1 | 34.79% | 29.82% | -4.97 | 48.63% | 40.47% | -8.16 | 15.19% | 13.38% | -27 | +435 |
+| Day 30 | Pooled optimal | 36.09% | 31.54% | -4.55 | 47.56% | 40.21% | -7.36 | 13.60% | 14.12% | -29 | +265 |
+
+Deltas are 640px minus 480px, calculated from unrounded report metrics;
+minor differences from subtracting displayed two-decimal values are
+rounding effects. These F1 values use matched detections at IoU 0.50,
+not Ultralytics AP or mAP. The 15 comparisons are logical policy cases,
+not 15 statistically independent trials.
+
+All 15 pooled and macro F1 comparisons regress; all 15 FP counts
+increase; TP falls in 12 comparisons. At 640px the highest tested
+pooled F1 is Day 30 pooled optimal (31.54%), the highest macro F1 is
+Day 20 classwise F1 (42.60%), and the highest crack F1 is Day 30
+pooled optimal (14.12%). At 480px their respective leaders are
+Day 30 pooled optimal (36.09%), Day 30 classwise F1 (48.63%), and
+Day 30 crack override / classwise F1 (15.19%).
+
+### Day 30 pooled-optimal candidate comparison
+
+| Metric | 480px | 640px |
+|---|---:|---:|
+| TP | 525 | 496 |
+| FP | 640 | 905 |
+| FN | 1,219 | 1,248 |
+| Precision | 45.06% | 35.40% |
+| Recall | 30.10% | 28.44% |
+| Pooled F1 | 36.09% | 31.54% |
+| Macro F1 | 47.56% | 40.21% |
+| Crack TP | 17 | 18 |
+| Crack FP | 56 | 60 |
+| Crack recall | 9.60% | 10.17% |
+| Crack F1 | 13.60% | 14.12% |
+
+FP rises 265 (+41.41% relative to 480px); TN counts are not used.
+The improvement in a single class does not compensate for the
+overall degradation. Other Day 30 policy FP changes range from
++275 to +435 (excluding the +265 pooled optimum). The largest
+FP increase is classwise F1 (+435), with -27 TP.
+
+### Per-class F1 changes (Day 30, percentage points)
+
+| Policy | Dent | Scratch | Crack | Glass shatter | Lamp broken | Tire flat |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed 0.25 | -3.32 | -0.02 | +1.62 | -19.26 | -5.79 | -9.99 |
+| Best global | -3.32 | -0.02 | +1.62 | -19.26 | -5.79 | -9.99 |
+| Crack override | -3.32 | -0.02 | -1.81 | -19.26 | -5.79 | -9.99 |
+| Classwise F1 | -3.44 | -1.33 | -1.81 | -25.85 | -5.79 | -10.74 |
+| Pooled optimal | -3.32 | -0.75 | +0.52 | -24.05 | -5.79 | -10.74 |
+
+Glass shatter shows the largest regression for each Day 30 policy.
+The crack-specific trade-off changes with the policy: fixed/global
+matches rise from 7 to 9 (FP 21 to 27); pooled-optimal matches rise
+from 17 to 18 (FP 56 to 60); crack override/classwise matches fall
+from 24 to 21 (FP 115 to 116). Best observed crack F1 is still 15.19%
+at 480px under the two crack-F1-leading policies.
+
+### Paired same-policy detection gains and losses
+
+| Day 30 policy | Weak 480-only | Weak 640-only | Weak net | Crack 480-only | Crack 640-only | Crack net |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed 0.25 | 68 | 76 | +8 | 5 | 7 | +2 |
+| Best global | 68 | 76 | +8 | 5 | 7 | +2 |
+| Crack override | 73 | 76 | +3 | 10 | 7 | -3 |
+| Classwise F1 | 82 | 97 | +15 | 10 | 7 | -3 |
+| Pooled optimal | 67 | 74 | +7 | 6 | 7 | +1 |
+
+The classwise policy retained 281 correct weak matches at both sizes,
+lost 82 and gained 97, changing from 363/1,406 to 378/1,406.
+Pooled optimal retained 201, lost 67 and gained 74, changing from
+268/1,406 to 275/1,406. Under pooled optimal, 55 previously
+unpaired missed GT and 19 previously paired diagnostic errors became
+correct matches, but other previously correct annotations ceased
+to match. There were 767 weak annotations unpaired at both sizes
+for this policy (587 for classwise F1).
+
+### Persistent weak-class failures across the five policies
+
+| Class | GT | Never matched 480 | Never matched 640 | Lost (480 only) | Recovered (640 only) | Net coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| Dent | 501 | 366 (73.05%) | 365 (72.85%) | 31 | 32 | +1 |
+| Scratch | 728 | 524 (71.98%) | 507 (69.64%) | 41 | 58 | +17 |
+| Crack | 177 | 153 (86.44%) | 156 (88.14%) | 10 | 7 | -3 |
+| Weak classes | 1,406 | 1,043 (74.18%) | 1,028 (73.12%) | 82 | 97 | +15 |
+
+These Day 30 counts define never matched as no correct assignment
+under any of the five policies at that resolution. Recovered means
+matched by at least one policy at 640px but none at 480px; lost means
+the reverse. This union is a retrospective diagnostic, not an
+ensemble or the performance of a single operating point.
+Counts of persistent missed/unpaired GT are narrower than never
+correctly matched; they must not be conflated.
+
+### Weak-class geometry recall (Day 30)
+
+Geometry categories are mutually exclusive and use the same nominal
+480px projection at both inference sizes: small area < 1,024 px^2;
+thin shorter side < 16px. The denominators are unchanged; n=0 means
+undefined recall, not zero recall. Values below are correct matches
+over ground-truth counts.
+
+| Policy | Class | Size | Small + thin | Small only | Thin only | Neither |
+|---|---|---:|---:|---:|---:|---:|
+| Classwise F1 | Dent | 480 | 0/10 | 0/16 | n=0 | 135/475 |
+| Classwise F1 | Dent | 640 | 0/10 | 1/16 | n=0 | 135/475 |
+| Classwise F1 | Scratch | 480 | 0/13 | 0/19 | 0/6 | 204/690 |
+| Classwise F1 | Scratch | 640 | 0/13 | 1/19 | 0/6 | 220/690 |
+| Classwise F1 | Crack | 480 | 3/52 | 2/23 | 0/3 | 19/99 |
+| Classwise F1 | Crack | 640 | 4/52 | 3/23 | 0/3 | 14/99 |
+| Pooled optimal | Dent | 480 | 0/10 | 0/16 | n=0 | 83/475 |
+| Pooled optimal | Dent | 640 | 0/10 | 0/16 | n=0 | 75/475 |
+| Pooled optimal | Scratch | 480 | 0/13 | 0/19 | 0/6 | 168/690 |
+| Pooled optimal | Scratch | 640 | 0/13 | 0/19 | 0/6 | 182/690 |
+| Pooled optimal | Crack | 480 | 2/52 | 2/23 | 0/3 | 13/99 |
+| Pooled optimal | Crack | 640 | 3/52 | 3/23 | 0/3 | 12/99 |
+
+Classwise F1 small-or-thin recall increases from 5/142 to 9/142
+(3.52% to 6.34%), whereas pooled optimal increases from 4/142 to
+6/142 (2.82% to 4.23%). Thin-only crack count is just three;
+no dent is thin-only. Pooled-optimal small/thin dents and scratches
+remain entirely undetected. The observed geometry association is
+descriptive; size alone is not established as the cause of misses.
+
+### Diagnostic error-count changes (Day 30)
+
+| Policy | Classification | Localization | Class + location | Extra overlap | Unmatched prediction | Missed GT |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed 0.25 | +9 | +21 | +19 | +61 | +170 | -40 |
+| Best global | +9 | +21 | +19 | +61 | +170 | -40 |
+| Crack override | +10 | +21 | +15 | +56 | +173 | -32 |
+| Classwise F1 | +23 | +30 | +20 | +47 | +315 | -46 |
+| Pooled optimal | +7 | +32 | +19 | +42 | +165 | -29 |
+
+Unmatched predictions are the largest increase in each policy.
+For the pooled optimum the FP increase is +7 +32 +19 +42 +165
+= +265. The three paired error types also contribute to FN:
++7 +32 +19 -29 = +29 FN. A reduction in unpaired missed GT
+is insufficient to establish improved recall when paired
+classification/localization errors increase. These event categories
+are assigned by the existing diagnostic matcher.
+
+### CPU prediction wall time
+
+| Checkpoint | 480 mean (ms) | 640 mean (ms) | 480 median (ms) | 640 median (ms) |
+|---|---:|---:|---:|---:|
+| Day 20 | 128.9913 | 162.5273 | 110.4133 | 148.2877 |
+| Day 25 | 149.2844 | 159.5054 | 145.6213 | 149.1849 |
+| Day 30 | 125.8931 | 150.1387 | 113.7487 | 144.5646 |
+
+First prediction calls are excluded from the 809-call mean and median
+for each checkpoint/resolution. Day 30 mean increases about 19.26%
+and median 27.09%. The measured wall times include image I/O,
+preprocessing, inference and postprocessing; they exclude matching
+and model construction. They are not comparable to earlier pure
+CPU forward-pass metrics. 480px was evaluated first; cache, CPU
+temperature and background activity may affect the comparison.
+
+### Reproduction commands
+
+```powershell
+python scripts/compare_higher_resolution_inference.py --dry-run
+python scripts/compare_higher_resolution_inference.py --limit 5
+python scripts/compare_higher_resolution_inference.py
+python scripts/visualize_higher_resolution_inference.py --dry-run
+python scripts/visualize_higher_resolution_inference.py
+```
+
+The comparison accepts `--day33-dir` to select the actual full Day 33
+audit directory (which identifies the Day 32 verification inputs).
+Use only full reports for visualization; `--run-dir` selects the actual
+full Day 34 output directory if a timestamp suffix was used. The smoke
+test uses the first five sorted validation images, creates a separate
+`day34_higher_resolution_inference_smoke/` directory, performs 30
+prediction calls and 140 distinct rematches, and does not compare
+its subset with full baseline counts. Full runs preserve existing
+outputs by selecting timestamp-suffixed directories if necessary.
+Visualization dry runs write no charts; repeat chart generation
+preserves prior chart directories. Neither visualization mode
+performs inference or training.
+
+### Local reports and statistical visualizations
+
+The full output directory is
+`data/processed/evaluation/day34_higher_resolution_inference/`.
+The dry-run visualizer verified all 18 CSV SHA256 hashes and all
+67,734 data rows, reconstructed 11 derived reports and two
+baseline-check reports, and rechecked direct count and metric
+accounting. Raw direct prediction and timing observations were
+hash- and consistency-checked, not regenerated by visualization.
+
+| CSV report | Data rows |
+|---|---:|
+| resolution_effect.csv | 15 |
+| per_class_resolution_effect.csv | 90 |
+| resolution_error_effect.csv | 105 |
+| weak_geometry_failure_breakdown.csv | 480 |
+| paired_resolution_summary.csv | 120 |
+| paired_geometry_summary.csv | 240 |
+| weak_resolution_event_transitions.csv | 1,500 |
+| crack_resolution_transitions.csv | 2,655 |
+| weak_persistent_resolution_patterns.csv | 4,218 |
+| weak_persistent_resolution_summary.csv | 60 |
+| prediction_timing_summary.csv | 6 |
+| policy_comparison.csv | 30 |
+| per_class_policy_comparison.csv | 180 |
+| policy_error_types.csv | 210 |
+| ground_truth_resolution_details.csv | 52,320 |
+| image_prediction_timings.csv | 4,860 |
+| baseline_count_check.csv | 630 |
+| baseline_gt_event_check.csv | 15 |
+| Total | 67,734 |
+
+Additional provenance and settings: `experiment_settings.json`.
+All 14 visualization files in `charts/` were generated and reviewed:
+
+- `pooled_f1_resolution.png`
+- `macro_f1_resolution.png`
+- `crack_f1_resolution.png`
+- `f1_resolution_delta.png`
+- `tp_fp_resolution_delta.png`
+- `day30_per_class_f1_delta.png`
+- `day30_crack_fp_recall.png`
+- `day30_weak_geometry_recall.png`
+- `day30_paired_detection_changes.png`
+- `persistent_weak_failures.png`
+- `day30_any_policy_coverage.png`
+- `day30_weak_event_transitions.png`
+- `day30_error_type_delta.png`
+- `prediction_wall_time.png`
+
+The number of rows is not the number of distinct images or annotations.
+The 52,320 GT detail rows repeatedly record the same 1,744 annotations
+across 30 logical cases. Data files, model weights and generated
+evaluation artifacts remain local, in accordance with the existing
+repository privacy and Git-tracking policy.
+
+### Conclusions and limitations
+
+Retain Day 30 / 480px with the pooled-optimal confidence vector
+as the strongest observed pooled-F1 research candidate (36.09%).
+Retain Day 30 / 480px classwise F1 for macro F1 (48.63%) and
+crack override / classwise F1 for crack F1 (15.19%). Day 20 / 480px
+remains the historical overall mAP50-95 leader (34.0500%),
+and Day 30 / 480px the historical weak-class mean AP50-95 leader
+(6.4912%). No new AP/mAP measurement occurred on Day 34.
+
+Higher-resolution inference with locked policies generated more
+false positives and lower overall F1, despite selected weak-class
+recoveries. The comparison does not establish that 640px is
+intrinsically inferior or rule out reoptimized thresholds or
+different training/resolution settings. No statistical significance
+claim, independent test result, expert annotation correction or
+production threshold promotion is made. The same validation images
+were reused for threshold selection and evaluation. The reserved
+test set remains untouched. Weak-class detection, false-positive
+control, annotation review and independent evaluation remain
+important work before deployment.
 
 ---
 
@@ -4977,6 +5346,21 @@ No production inspection policy is promoted.
   labels are unchanged. Repeat use of validation for selection
   limits generalization claims and leaves production readiness
   and independent test performance unverified.
+- Day 34 compares only the locked 480px-selected policies at two
+  inference sizes. The all-policy pooled-F1 and macro-F1 regressions
+  at 640px do not rule out different thresholds, NMS settings or
+  models trained for that resolution. Validation reuse prevents an
+  independent generalization or statistical significance claim.
+- Day 34's paired changes and any-policy coverage use the same
+  annotations at both sizes. The union is a retrospective diagnostic,
+  not an ensemble or deployable detector. Recovered and lost matches
+  are not additive to separate independent runs. Geometry strata use
+  nominal 480px projections, not physical damage dimensions.
+- Day 34 sequential CPU prediction wall time includes image access,
+  preprocessing, inference and postprocessing, excluding model
+  construction, policy matching and the first prediction from the
+  reported mean/median. The run order was 480px before 640px; cache,
+  temperature and background load may affect timings.
 - The original validation set is reused for model development.
   No independent test results, multi-seed uncertainty estimates,
   domain-shift study or production-readiness guarantees exist.
@@ -5283,6 +5667,40 @@ The original dataset remains unchanged.
   inference, training, threshold re-optimization, label or weight
   changes, new AP/mAP measurements or reserved-test evaluation.
 
+- Day 34 completed a controlled 480px versus 640px inference
+  comparison of the three existing checkpoints with the five Day 32
+  480px confidence policies locked per checkpoint. Original validation:
+  810 images and 1,744 unique annotations; 30 logical policy cases
+  (28 distinct checkpoint/resolution/vector cases); 4,860 fresh
+  prediction calls and 22,680 distinct rematches.
+- Before 640px evaluation, every historical 480px count check
+  (630/630) and per-annotation/policy diagnostic event check
+  (26,160/26,160) matched the Day 32 baseline. The Day 33 source
+  audit and persistent-failure identities were also reverified.
+- All 15 logical comparisons lost pooled and macro F1 at 640px,
+  and all 15 gained false positives; 12/15 lost true positives.
+  Day 30 / pooled optimal declined from 36.09% to 31.54% pooled F1
+  (-4.55 pp), with TP 525 to 496, FP 640 to 905 and FN 1,219 to
+  1,248. The 480px configuration remains the leading tested
+  pooled-F1 candidate; no 640px policy reoptimization was performed.
+- Day 30 weak-class any-policy never-matched counts changed from
+  1,043/1,406 (74.18%) to 1,028/1,406 (73.12%): 97 annotations
+  recovered and 82 lost, a retrospective net gain of 15 distinct
+  weak annotations, not ensemble or single-policy performance.
+  Crack never-matched counts increased from 153/177 to 156/177.
+- Day 30 CPU mean prediction wall time (first call excluded)
+  increased from 125.89 to 150.14 ms and median from 113.75 to
+  144.56 ms. These are sequential predict-call wall times, not
+  isolated neural-network inference timings.
+- Full evaluation saved 18 CSVs (67,734 data rows, including
+  52,320 repeated GT-event records for the same 1,744 annotations)
+  and one experiment settings JSON. Visualization verified all
+  18 CSV hashes, reconstructed 11 derived reports and two
+  baseline-check reports, checked direct counts/metrics and
+  generated all 14 PNG charts. No new training, label/split,
+  weight or confidence-vector changes, AP/mAP measurement or
+  reserved-test evaluation.
+
 ---
 
 ## Next Development Stage
@@ -5296,17 +5714,16 @@ The original dataset remains unchanged.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Day 34 (proposed, not yet implemented): investigate whether
-  higher-resolution inference can recover persistent small/thin
-  weak-class failures. Compare the existing checkpoints at a
-  candidate 640px resolution against matched 480px baselines,
-  retaining fixed matching and NMS settings and pre-specified
-  confidence policies. Reuse the original validation split and the
-  nominal 480px geometry groups for comparable denominators.
-  Measure paired matches, FP burden and computational cost; begin
-  with a CPU-feasible smoke run and do not infer an improvement
-  before measurement. Do not open the reserved test split or
-  promote a deployment policy before freezing the protocol.
+- Use Day 34's locked-policy findings to guide the next controlled
+  weak-class research experiment. Retain the Day 30 / 480px pooled
+  optimum as the leading tested pooled-F1 reference and Day 20 /
+  480px as the historical overall mAP50-95 reference. Prioritize
+  reviewing extra unmatched predictions, localization errors and
+  small/thin damage failures; consider training changes or a
+  separately pre-specified 640px policy investigation only if
+  warranted. Keep the original labels, weights and reserved test
+  split untouched. Do not treat a validation-selected policy as
+  deployment-ready.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -5317,4 +5734,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 33 / 90**
+**Development Stage: Day 34 / 90**
