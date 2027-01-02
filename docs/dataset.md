@@ -7,8 +7,8 @@
 - Original Dataset Format: COCO
 - Converted Dataset Format: YOLO
 - Project: AutoInspect AI
-- Development Stage: Day 32 / 90
-- Development History: Day 1 to Day 32
+- Development Stage: Day 33 / 90
+- Development History: Day 1 to Day 33
 - Total Images: 4000
 - Total Annotations: 8740
 - Total Damage Categories: 6
@@ -71,7 +71,7 @@ yolo/
 
 The following development history covers the project
 foundation, dataset preparation, model setup and dataset
-experiments from Day 1 through Day 32.
+experiments from Day 1 through Day 33.
 
 ## Day 1 - Project Initialization and Development Environment
 
@@ -4450,6 +4450,343 @@ validation comparisons and not new inference.
 
 ---
 
+## Day 33 - Validation Annotation Failure Partition and Geometry Audit
+
+Day 33 investigates the remaining failure modes after Day 32
+confidence-policy optimization. Rather than train another model
+or search for new thresholds, it reuses the full directly verified
+Day 32 annotation-level reports and decomposes errors into
+classification, localization, combined errors and unpaired misses.
+The original validation set and model candidates remain unchanged.
+
+### Controlled audit scope
+
+| Item | Day 33 setting |
+|------|----------------|
+| Checkpoints | Day 20 sorted-path, Day 25 class-aware, Day 30 crack-focused YOLO11n |
+| Evaluation resolutions inherited from Day 32 | 320px and 480px |
+| Logical policy cases | 3 checkpoints x 2 resolutions x 5 policies = 30 |
+| Validation images | 810 |
+| Unique validation annotations | 1,744 |
+| Weak classes | Dent 501, scratch 728, crack 177 (1,406 total) |
+| Detailed GT events | 52,320 (1,744 x 30) |
+| Correct-match criterion | Same class, IoU >= 0.50 |
+| Lower diagnostic overlap criterion (inherited) | 0.10 |
+| Geometry | Nominal 480px projected annotation boxes |
+| Baseline for paired transitions | Best-global pooled-F1 policy within each checkpoint/resolution |
+| New inference calls / training runs | 0 / 0 |
+| Reserved test set | Not evaluated |
+
+The five policies are the unchanged Day 32 vectors:
+`fixed_025`, `best_global_f1`, `crack_override`,
+`classwise_f1` and `pooled_f1_optimal`. The fixed and best-global
+policies coincide for Day 30 / 480px. Five logical policies do not
+imply five distinct threshold vectors or independent observations.
+
+Input: full, non-smoke output from
+`data/processed/evaluation/day32_class_specific_confidence_verification/`,
+with its Day 32 planning and historical source reports. The audit
+reuses Day 32 verification routines, checks source identities,
+the six exact optimizer certificates and all 1,134 planned and
+historical count checks (1,050 + 84). It validates unique
+(image, GT index) identities, class IDs, projected geometry and
+class/event totals against the direct reports. The source hash
+snapshots guard against changes during analysis. Output metadata
+records source and report SHA256 fingerprints, checkpoint and
+validation identities, inherited settings and row counts.
+
+### Ground-truth failure partition
+
+For each policy case each GT annotation is assigned exactly
+one mutually exclusive event:
+
+| Event | Meaning |
+|-------|---------|
+| True positive | Correct same-class match at IoU >= 0.50 |
+| Classification only | Assigned wrong-class prediction at sufficient overlap |
+| Localization only | Assigned same-class prediction with insufficient overlap for a TP |
+| Classification and localization | Assigned prediction with both class and localization errors |
+| Missed ground truth | No assigned prediction under the existing diagnostic rules |
+
+TP + FN equals the GT denominator; classification, localization,
+combined and missed GT together partition FN. Combined events count
+in both localization-involved and classification-involved summaries,
+so those two summary percentages are not additive. The original
+Day 32 class-level FP counts include prediction-only FP, while
+GT event records do not. Diagnostic pairs are not additional TP.
+
+### Dataset integrity and interpretation
+
+| Split | Images | Annotations | Day 33 use |
+|-------|-------:|------------:|------------|
+| Training | 2,816 | 6,211 | No new training or label editing |
+| Validation | 810 | 1,744 | Existing Day 32 reports only |
+| Reserved test | 374 | 785 | Not evaluated |
+| Total | 4,000 | 8,740 | Unchanged |
+
+| YOLO ID | Class | Validation annotations |
+|--------:|-------|-----------------------:|
+| 0 | Dent | 501 |
+| 1 | Scratch | 728 |
+| 2 | Crack | 177 |
+| 3 | Glass shatter | 135 |
+| 4 | Lamp broken | 141 |
+| 5 | Tire flat | 62 |
+| | Total | 1,744 |
+
+All 30 logical cases retain exactly the same GT identities,
+class denominators and nominal projected geometry. Existing
+training subsets and source label manifests are not edited.
+Validation hard cases are evidence for investigation, not
+a new training subset: do not add validation images to training
+or alter annotations to improve reported detection rates.
+The 13 unresolved Day 28 training-only review cases remain
+provisional and separate from Day 33 validation errors.
+
+### Day 30 / 480px weak-class failure comparison
+
+| Policy | Class | GT | Correct | Class only | Loc only | Both | Missed GT |
+|--------|-------|---:|--------:|-----------:|---------:|-----:|----------:|
+| Fixed 0.25 / best global (identical) | Dent | 501 | 83 | 35 | 33 | 36 | 314 |
+| Fixed 0.25 / best global (identical) | Scratch | 728 | 142 | 15 | 59 | 25 | 487 |
+| Fixed 0.25 / best global (identical) | Crack | 177 | 7 | 1 | 10 | 6 | 153 |
+| Crack override | Dent | 501 | 83 | 37 | 33 | 38 | 310 |
+| Crack override | Scratch | 728 | 142 | 18 | 59 | 31 | 478 |
+| Crack override | Crack | 177 | 24 | 1 | 19 | 6 | 127 |
+| Classwise F1 | Dent | 501 | 135 | 31 | 62 | 29 | 244 |
+| Classwise F1 | Scratch | 728 | 204 | 22 | 77 | 37 | 388 |
+| Classwise F1 | Crack | 177 | 24 | 2 | 19 | 11 | 121 |
+| Pooled optimal | Dent | 501 | 83 | 34 | 33 | 29 | 322 |
+| Pooled optimal | Scratch | 728 | 168 | 13 | 64 | 23 | 460 |
+| Pooled optimal | Crack | 177 | 17 | 1 | 16 | 4 | 139 |
+
+Weak-class pooled true positives are 232 for fixed/best global,
+249 for crack override, 363 for classwise F1 and 268 for pooled
+optimal. Classwise F1 has 1,043 weak-class false negatives:
+55 classification-only, 158 localization-only, 77 combined and
+753 unpaired missed GT. The missed-GT event accounts for
+753/1,043 (72.20%) of weak-class FN. This is a rate among FN,
+not a rate among all weak-class annotations.
+
+### Persistent failures across the five policies
+
+| Group | GT | Matched by all | Matched by some (not all) | Never correctly matched | Never matched (%) | Missed GT in all five |
+|-------|---:|---------------:|--------------------------:|------------------------:|------------------:|----------------------:|
+| Dent | 501 | 83 | 52 | 366 | 73.05% | 231 |
+| Scratch | 728 | 142 | 62 | 524 | 71.98% | 381 |
+| Crack | 177 | 7 | 17 | 153 | 86.44% | 120 |
+| Weak classes | 1,406 | 232 | 131 | 1,043 | 74.18% | 732 |
+
+The last column is a subset of never matched. For Day 30 / 480px,
+732/1,406 (52.06%) weak annotations were unpaired missed GT in
+every policy, while 311 of the 1,043 never-correctly-matched
+objects had at least one diagnostic pair that did not qualify
+as a correct detection. Persistent misses do not distinguish
+absent predictions, NMS suppression, low confidence or assignment
+competition. These counts describe one model/resolution under
+the five tested policies only; they do not imply that no other
+operating point or future model could detect the annotations.
+
+### Geometry-stratified weak-class recall
+
+Use the same nominal 480px projection for both resolutions.
+Small means projected area below 1,024 px^2; thin means
+shorter projected box side below 16px. The four mutually
+exclusive groups below retain the same 1,406 weak GT denominators.
+Values are correct matches / GT.
+
+| Class (Day 30 / 480px, classwise F1) | Small and thin | Small only | Thin only | Neither |
+|-------------------------------------|---------------:|-----------:|----------:|--------:|
+| Dent | 0/10 | 0/16 | N/A (n=0) | 135/475 |
+| Scratch | 0/13 | 0/19 | 0/6 | 204/690 |
+| Crack | 3/52 | 2/23 | 0/3 | 19/99 |
+| Weak classes | 3/75 | 2/58 | 0/9 | 358/1,264 |
+
+Small-or-thin: 5/142 (3.52% recall); neither: 358/1,264
+(28.32%). The same 26 small-or-thin dents and 38 small-or-thin
+scratches never match under any of the five policies. Among
+78 small-or-thin cracks, 73 never correctly match. The
+thin-only crack stratum has only three annotations and the
+thin-only dent stratum is empty, so neither supports broad
+generalization. The printed N/A is not zero recall. These
+are projected bounding-box dimensions, not damage surface area,
+physical damage thickness or confirmed annotation-quality flags.
+
+### Persistent failure counts by geometry
+
+For the Day 30 / 480px case, the first number in each pair is
+never correctly matched and the second is missed (unpaired GT)
+in every policy; denominators are the original GT counts.
+
+| Class | Small and thin | Small only | Thin only | Neither |
+|-------|----------------|------------|-----------|---------|
+| Dent | 10/10; 10/10 | 16/16; 16/16 | N/A | 340/475; 205/475 |
+| Scratch | 13/13; 13/13 | 19/19; 17/19 | 6/6; 5/6 | 486/690; 346/690 |
+| Crack | 49/52; 45/52 | 21/23; 20/23 | 3/3; 3/3 | 80/99; 52/99 |
+
+### Paired event transitions and localization evidence
+
+Comparisons track the same GT object from the best-global policy
+to each alternative, within a single checkpoint/resolution.
+For Day 30 / 480px classwise F1:
+
+| Best-global event | Becomes correct |
+|-------------------|----------------:|
+| Already correct | 232 retained |
+| Classification only | 11 |
+| Localization only | 19 |
+| Classification and localization | 5 |
+| Missed GT | 96 |
+| Total correct under classwise F1 | 363 |
+
+All 232 previously correct weak matches remain correct; 131
+additional weak objects become correct. The crack subset
+retains all seven baseline correct matches and adds 17
+(14 previously missed and three previously localization-only).
+Pooled optimal retains the 232 baseline matches and adds
+36 weak matches, including ten cracks. These are descriptive
+paired changes from policy filtering and rematching; they are
+not evidence of newly learned features.
+
+The assigned GT-to-prediction class matrix for Day 30 / 480px
+classwise F1 contains 48 dent-to-scratch and 34 scratch-to-dent
+assignments; six cracks are assigned to dent, six to scratch and
+one to lamp broken. There are 43 same-class crack assignments
+(24 true positives and 19 localization-only failures) and
+121 unpaired crack GT events. The diagonal includes same-class
+localization errors and prediction-only FP are excluded; this
+is not a conventional full confusion matrix.
+
+Among the 24 assigned correct crack pairs, 16 have stored overlap
+in [0.50, 0.75) and eight in [0.75, 1.00]. Among the 19 crack
+localization-only pairs, nine are below 0.25 and ten are in
+[0.25, 0.50). The overlap bins summarize assigned events;
+they are not maxima across all proposals and do not estimate
+how many matches an alternative IoU threshold could recover.
+No counterfactual rematching at a different IoU was performed.
+
+### False-positive versus recall trade-off
+
+The following are the three distinct crack operating points of
+the five Day 32 policies using Day 30 / 480px. They remain
+unchanged on Day 33.
+
+| Policy | Crack cutoff | TP / GT | Crack FP | Crack FN | Crack recall | Crack F1 |
+|--------|-------------:|--------:|---------:|---------:|-------------:|---------:|
+| Fixed 0.25 / best global | 0.25 | 7/177 | 21 | 170 | 3.95% | 6.83% |
+| Pooled optimal | 0.15 | 17/177 | 56 | 160 | 9.60% | 13.60% |
+| Crack override / classwise F1 | 0.10 | 24/177 | 115 | 153 | 13.56% | 15.19% |
+
+The 0.10 crack setting gains 17 crack TP versus 0.25 but adds
+94 crack FP. All three distinct crack points are nondominated
+among the five tested policies for this checkpoint/resolution
+(maximize TP and minimize FP). Nondominance is not a claim about
+all possible thresholds, architectures or deployment costs.
+
+| Day 30 / 480px policy | Overall TP | Overall FP | Overall FN | Pooled F1 | Macro F1 |
+|-----------------------|-----------:|-----------:|-----------:|----------:|---------:|
+| Fixed / best global | 493 | 564 | 1,251 | 35.20% | 43.13% |
+| Crack override | 510 | 658 | 1,234 | 35.03% | 44.52% |
+| Classwise F1 | 615 | 1,176 | 1,129 | 34.79% | 48.63% |
+| Pooled optimal | 525 | 640 | 1,219 | 36.09% | 47.56% |
+
+The pooled policy and macro policy pursue different objectives.
+Classwise F1 has higher weak recall, at the cost of many
+additional FP. The analysis supports testing new feature-scale
+or localization improvements rather than assuming additional
+confidence tuning alone will resolve all failures.
+
+### Reproduce the Day 33 audit
+
+Run from the project root with the existing Python 3.11 virtual
+environment and complete Day 32 verification and historical reports.
+
+```powershell
+python scripts/analyze_weak_class_localization.py --dry-run
+python scripts/analyze_weak_class_localization.py
+python scripts/visualize_weak_class_localization.py --dry-run
+python scripts/visualize_weak_class_localization.py
+```
+
+The analysis dry run verifies inputs and constructs the summaries
+in memory without writing reports. The full run saves a new local
+report directory. Use `--run-dir` on the analysis script to select
+the actual full Day 32 verification directory (not a smoke run);
+optional `--plan-dir`, `--day31-dir` and `--day26-dir` override
+source paths. If a Day 33 output already exists, the analysis uses
+a timestamp-suffixed directory. The visualizer's `--run-dir`
+selects the resulting Day 33 directory. The visualization dry
+run checks sources and reconstructed rows without making charts.
+The full visualization writes twelve PNGs without modifying reports.
+
+### Generated local reports and visualizations
+
+Default output:
+`data/processed/evaluation/day33_weak_class_localization/`.
+
+| Report | Data rows | Purpose |
+|--------|----------:|---------|
+| `class_failure_breakdown.csv` | 240 | Eight class/group summaries per case; exclusive events and counts |
+| `weak_geometry_failure_breakdown.csv` | 480 | Four weak groups x four exclusive geometry strata per case |
+| `assigned_pair_overlap_summary.csv` | 960 | Four assigned-event types x eight class/groups per case |
+| `assigned_gt_prediction_matrix.csv` | 1,260 | Six GT classes x seven assigned-class/unpaired columns per case |
+| `policy_fp_recall_tradeoff.csv` | 30 | One TP/FP comparison and nondominance status per case |
+| `weak_failure_event_transitions.csv` | 2,400 | Six model/resolution cases x four alternatives x four weak groups x 25 event pairs |
+| `weak_object_policy_patterns.csv` | 8,436 | 1,406 unique weak GT per model/resolution x six cases |
+| `weak_policy_pattern_summary.csv` | 120 | Six cases x four weak groups x five geometry selections |
+| **Total CSV data rows** | **13,926** | Eight CSVs, excluding headers |
+| `experiment_settings.json` | One JSON record | Source and report hashes, settings and limitations |
+
+All eight CSV SHA256 hashes and every reconstructed CSV row
+matched in the visualization preflight and full run. The saved
+charts are:
+
+- `day30_480_weak_failure_partition.png`
+- `weak_false_negative_composition.png`
+- `day30_480_weak_geometry_recall.png`
+- `day30_480_persistent_geometry.png`
+- `day30_480_assigned_pair_overlap.png`
+- `day30_480_assigned_class_matrix.png`
+- `day30_480_crack_fp_recall_tradeoff.png`
+- `pooled_tp_fp_tradeoff.png`
+- `persistent_weak_policy_patterns.png`
+- `day30_480_crack_event_transitions.png`
+- `day30_480_weak_event_transitions.png`
+- `day30_480_persistent_weak_summary.png`
+
+The 12 PNGs were generated and reviewed. The table counts refer
+to repeated records of the same validation annotations, not
+13,926 distinct labels. Both scripts and all visualizations
+completed successfully on the local CPU workflow. No checkpoint,
+confidence vector, label, source report or test split was changed.
+Generated reports, charts, datasets and weights remain local
+artifacts excluded from project Git tracking.
+
+### Conclusions and limitations
+
+Day 33 does not claim a new AP or mAP improvement. The historical
+Day 30 AP comparison still identifies Day 20 / 480px as the
+overall validation mAP50-95 leader (34.0500%), Day 30 / 320px
+as the crack AP50-95 leader (2.3005%), and Day 30 / 480px as the
+weak-class mean AP50-95 leader (6.4912%). Day 32's F1 leaders
+remain unchanged.
+
+The remaining weak-class failure burden is substantial, even
+after class-specific cutoff selection. Confidence tuning has
+produced some additional matches but cannot establish whether
+persistent misses are caused by insufficient resolution, feature
+learning, annotation ambiguity, suppression, localization or
+several factors together. A controlled higher-resolution
+inference comparison is a proposed next experiment, not a
+completed result. Retain the 13 unresolved Day 28 annotations
+for independent expert review. Preserve the original dataset
+and reserved test split until the final protocol is frozen.
+The same validation images were used for prior policy selection;
+these are not independent test or statistical significance results.
+No production inspection policy is promoted.
+
+---
+
 ## Dataset Limitations
 
 - Unequal damage category distribution.
@@ -4621,6 +4958,25 @@ validation comparisons and not new inference.
   of a locked policy, expert annotation review and model improvements
   remain necessary. Day 32 did not change labels, splits, weights,
   production thresholds or measured AP/mAP.
+- Day 33's 1,043 never-correctly-matched weak objects and 732
+  persistently unpaired GT events describe only the Day 30 / 480px
+  checkpoint and the five verified policies. These are overlapping
+  counts, not independent trials or an estimate of the full dataset's
+  failure rate. Unpaired GT does not prove a model produced no
+  proposal: a prediction can be below threshold, suppressed by NMS
+  or unassigned under the diagnostic matching rules.
+- Assigned GT-to-prediction matrices omit prediction-only false
+  positives; diagonal entries include same-class localization
+  errors. Stored pair overlaps are not the best proposal IoUs and
+  cannot predict how many objects a different IoU criterion would
+  recover. The observed geometry-recall gap is descriptive, not
+  evidence that small size alone causes errors. Empty strata have
+  undefined recall; the thin-only crack stratum contains three GT.
+- Day 33 introduced no new inference, training, AP/mAP or independent
+  test measurement. Thresholds, model weights, dataset splits and
+  labels are unchanged. Repeat use of validation for selection
+  limits generalization claims and leaves production readiness
+  and independent test performance unverified.
 - The original validation set is reused for model development.
   No independent test results, multi-seed uncertainty estimates,
   domain-shift study or production-readiness guarantees exist.
@@ -4900,6 +5256,33 @@ The original dataset remains unchanged.
   weights and running application thresholds remain unchanged.
   Full training and independent reserved-test evaluation remain pending.
 
+- Day 33 completed a report-only weak-class localization and persistent
+  failure audit of the Day 32 full direct-verification reports. Three
+  existing checkpoints, two resolutions and five policies yielded
+  30 cases and 52,320 GT events for 1,744 unique validation annotations.
+  All six optimizer certificates and all 1,134 Day 32 count checks
+  (1,050 planned + 84 historical global) were verified again.
+- Day 30 / 480px classwise-F1 matched 363/1,406 weak-class annotations,
+  versus 232/1,406 for best-global F1. All 232 original correct
+  matches were retained, and 131 additional weak objects matched.
+  Of these 131, 96 were previously unpaired GT, 11 classification
+  errors, 19 localization errors and five combined errors.
+- Across all five policies for Day 30 / 480px, 1,043/1,406 weak
+  annotations (74.18%) never correctly matched; 732/1,406 (52.06%)
+  were unpaired missed GT in every policy. The latter is a subset
+  of the former. Crack: 153/177 (86.44%) never matched; 120/177
+  remained missed GT in every policy.
+- Under classwise F1, small-or-thin weak-class recall was 5/142
+  (3.52%), versus 358/1,264 (28.32%) for neither-small-nor-thin
+  annotations. None of 26 small-or-thin dents or 38 small-or-thin
+  scratches matched under any of these five policies. Geometry is
+  nominal 480px projection, not physical damage dimensions.
+- Day 33 generated eight CSVs (13,926 data rows), one JSON settings
+  record and twelve charts. Visualization reverified all eight
+  report SHA256 hashes and every reconstructed CSV row. No model
+  inference, training, threshold re-optimization, label or weight
+  changes, new AP/mAP measurements or reserved-test evaluation.
+
 ---
 
 ## Next Development Stage
@@ -4913,14 +5296,17 @@ The original dataset remains unchanged.
   including clarification of crack-class and bounding-box criteria.
   Document any expert-confirmed corrections in a separate versioned
   training-only label copy; retain the original labels and splits.
-- Day 33 (proposed, not yet implemented): analyze remaining crack
-  and other weak-class localization and matching failures using the
-  Day 32 direct reports. Compare the directly verified confidence
-  candidates under matched validation settings and consider explicit
-  false-positive/recall trade-offs or geometry-sensitive controlled
-  experiments. Maintain checkpoint and dataset integrity; defer
-  any deployment-policy promotion or reserved-test evaluation until
-  the development protocol is frozen.
+- Day 34 (proposed, not yet implemented): investigate whether
+  higher-resolution inference can recover persistent small/thin
+  weak-class failures. Compare the existing checkpoints at a
+  candidate 640px resolution against matched 480px baselines,
+  retaining fixed matching and NMS settings and pre-specified
+  confidence policies. Reuse the original validation split and the
+  nominal 480px geometry groups for comparable denominators.
+  Measure paired matches, FP burden and computational cost; begin
+  with a CPU-feasible smoke run and do not infer an improvement
+  before measurement. Do not open the reserved test split or
+  promote a deployment policy before freezing the protocol.
 - Improve detection of dents, scratches and cracks.
 - Perform full-dataset model training.
 - Evaluate model generalization.
@@ -4931,4 +5317,4 @@ The original dataset remains unchanged.
 
 **AutoInspect AI - Dataset Documentation**
 
-**Development Stage: Day 32 / 90**
+**Development Stage: Day 33 / 90**
